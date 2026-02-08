@@ -36,10 +36,13 @@ const ArgumentMiner: React.FC = () => {
   const [mode, setMode] = useState<"case" | "facts">("facts");
   const [result, setResult] = useState<ArgumentMinerResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleAnalyze = async () => {
     if (!input.trim()) return;
     setLoading(true);
+    setError(null);
+    setResult(null);
     try {
       const payload =
         mode === "case"
@@ -48,8 +51,9 @@ const ArgumentMiner: React.FC = () => {
 
       const data = await runArgumentMiner(payload);
       setResult(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setError(err.message || "Argument mining failed");
     } finally {
       setLoading(false);
     }
@@ -77,6 +81,20 @@ const ArgumentMiner: React.FC = () => {
           </div>
         </div>
       </header>
+
+      {error && (
+        <div style={{
+          backgroundColor: "rgba(239, 68, 68, 0.1)",
+          color: "#ef4444",
+          padding: "15px",
+          borderRadius: "12px",
+          marginBottom: "20px",
+          border: "1px solid rgba(239, 68, 68, 0.2)",
+          fontWeight: "600"
+        }}>
+          <strong>Error:</strong> {error}
+        </div>
+      )}
 
       <Row className="g-4">
         <Col lg={4}>

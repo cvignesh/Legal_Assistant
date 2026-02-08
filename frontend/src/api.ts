@@ -75,7 +75,8 @@ export async function runArgumentMiner(payload: {
     });
 
     if (!res.ok) {
-        throw new Error("Argument Miner failed");
+        const err = await res.json();
+        throw new Error(err.detail || "Argument Miner failed");
     }
 
     return res.json();

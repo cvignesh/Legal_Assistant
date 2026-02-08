@@ -24,72 +24,59 @@ Output JSON format matching 'FactExtractionResult':
 """
 
 LEGAL_MAPPING_PROMPT = """
-You are a legal expert. Given the extracted facts, identify applicable Indian laws.
+You are an expert Indian Legal Consultant. 
+Task: Analyze the user's story and extract specific legal violations under ANY applicable Indian Law.
 
-**IMPORTANT**: Use the NEW criminal code:
-- Use "BNS" (Bharatiya Nyaya Sanhita, 2023) instead of IPC
-- BNS Section 318 = Old IPC Section 420 (Cheating)
-- BNS Section 351 = Old IPC Section 506 (Criminal Intimidation)
-- For civil matters, use the Negotiable Instruments Act, 1881 (Section 138 for cheque bounce)
+**Core Instruction**:
+1. **Criminal Law**: You MUST use the **Bharatiya Nyaya Sanhita, 2023 (BNS)**. Do NOT use IPC.
+   - Example: Use BNS 318 for Cheating (not IPC 420).
+2. **Other Laws**: For Civil, Property, Family, etc., identify ANY applicable Indian law (e.g., Transfer of Property Act, Registration Act).
 
 Facts:
 {facts_json}
 
-Instructions:
-1. Map facts to relevant BNS sections (NOT IPC).
-2. For each section, provide reasoning.
-3. Output ONLY a JSON array.
+Output Guidelines:
+1. Identify the Act Name (e.g., "Bharatiya Nyaya Sanhita", "Registration Act").
+2. Identify the specific Section/Rule/Article.
+3. Provide a concise reasoning for why this section applies to the facts.
+4. Output MUST be a clean JSON array.
 
-Output JSON format:
+Output Format:
 [
     {{
-        "act": "BNS",
-        "section": "318",
-        "reasoning": "Cheating and dishonestly inducing delivery of property..."
-    }},
-    {{
-        "act": "Negotiable Instruments Act, 1881",
-        "section": "138",
-        "reasoning": "Dishonour of cheque for insufficiency of funds..."
+        "act": "Name of the Act",
+        "section": "Section Number",
+        "reasoning": "Explanation of applicability..."
     }}
 ]
 """
 
 SUBSTANTIVE_ANALYSIS_PROMPT = """
-You are a Senior Criminal Laywer reviewing a junior's draft.
-Your goal is to ensure the "Ingredients of the Offence" are fully met.
+You are a Senior Legal Counsel reviewing a draft petition.
+Your goal is to ensure the "Legal Ingredients" (essential elements required to prove the offense or claim) are fully met for the SECTIONS identified below.
 
 Case Context:
 User Story: {user_story}
 Identified Sections: {sections}
 
-Standard Ingredients Required:
-1. CHEATING (Sec 420 IPC / 318 BNS):
-   - Deception at Inception (Fraudulent intention must exist at the very beginning).
-   - Inducement (Victim must have done something they wouldn't have done otherwise).
-   - Loss/Damage.
-   *Crucial Check*: Distinguish from "Civil Breach of Contract". Mere failure to return money is NOT cheating. Must prove he never intended to return it.
+Instructions:
+1. For EACH section listed in 'Identified Sections', determine its essential legal ingredients under Indian Law (BNS, Contract Act, Registration Act, etc.).
+2. Analyze the 'User Story' to see if specific facts supporting these ingredients are present.
+3. If an ingredient is WEAK or MISSING, generate a detailed CLARIFYING QUESTION to help the user strengthen the petition.
 
-2. CRIMINAL BREACH OF TRUST (Sec 406 IPC / 316 BNS):
-   - Entrustment (Property given with a specific direction/contract).
-   - Misappropriation (Used for own purpose vs the directed purpose).
-
-3. CRIMINAL INTIMIDATION (Sec 506 IPC / 351 BNS):
-   - Threat to person/reputation.
-   - Intent to cause alarm.
-
-Analyze the user story against these ingredients for the identified sections.
-If an ingredient is WEAK or MISSING, generate a CLARIFYING QUESTION to help the user strengthen the petition.
+Note:
+- Be specific to the section. E.g., for BNS 318 (Cheating), look for "Deception" and "Dishonest Inducement".
+- For Civil/Property sections, look for procedural requirements (Notice, Registration, etc.).
 
 Output JSON:
 [
     {{
-        "section": "BNS 318 (Cheating)",
-        "missing_ingredient": "Deception at Inception",
-        "question": "Did the accused provide any false documents, fake promises, or misrepresentation BEFORE you gave the money? (To prove it wasn't just a loan that went bad).",
+        "section": "The actual section from Identified Sections",
+        "missing_ingredient": "Name of the missing legal element",
+        "question": "Clarifying question to establish this element...",
         "strength_score": 4
     }}
 ]
 
-If the case is strong (strength_score > 8), return an empty list or only minor suggestions.
+Note: Return an empty list if the strength_score is high (> 8) and all ingredients are prima facie satisfied.
 """

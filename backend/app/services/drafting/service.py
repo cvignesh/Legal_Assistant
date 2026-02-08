@@ -71,19 +71,37 @@ class DraftingService:
                 self.llm.invoke,
                 [SystemMessage(content="You are a JSON-outputting legal assistant."), HumanMessage(content=prompt)]
             )
-            # Robust JSON extraction
-            content = response.content.strip()
-            start_idx = content.find('[')
-            end_idx = content.rfind(']')
-            if start_idx != -1 and end_idx != -1:
-                content = content[start_idx:end_idx+1]
-                
-            # Expecting a list of objects
+            logger.info(f"Raw Legal Mapping Response: {response.content}")
+            # Robust JSON extraction using Regex
+            import re
             import json
+            
+            # Find the first JSON array structure
+            match = re.search(r'\[.*\]', response.content, re.DOTALL)
+            if match:
+                content = match.group(0)
+            else:
+                # Fallback to simple strip if regex fails (unlikely for array)
+                content = response.content.strip()
+            
+            logger.info(f"Extracted JSON Content for Mapping: {content}")
             data = json.loads(content)
+            
+            # Handle if LLM returns a dict instead of list
+            if isinstance(data, dict):
+                # Check for common wrapper keys
+                for key in ["legal_issue", "legal_issues", "issues", "result", "list"]:
+                    if key in data and isinstance(data[key], list):
+                        data = data[key]
+                        break
+                else:
+                    # If single object, wrap in list
+                    data = [data]
+            
             return [LegalIssue(**item) for item in data]
-        except Exception as e:
-            logger.error(f"Legal Mapping Failed: {e}")
+        except Exception:
+            import traceback
+            logger.error(f"Legal Mapping Failed: {traceback.format_exc()}")
             return [] # Fallback to empty
 
     async def _verify_statute(self, issue: LegalIssue) -> bool:
