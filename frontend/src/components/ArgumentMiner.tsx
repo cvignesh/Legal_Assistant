@@ -229,18 +229,15 @@ const ArgumentMiner: React.FC = () => {
                   </Col>
                 </Row>
 
-                <Card className="glass rounded-2xl overflow-hidden shadow-3xl position-relative" style={{ borderColor: 'var(--border-color)' }}>
-                  <div className="position-absolute top-0 end-0 p-4 opacity-5 pointer-events-none">
-                    <Trophy size={160} strokeWidth={1} />
-                  </div>
+                <Card className="glass rounded-2xl overflow-hidden shadow-3xl" style={{ borderColor: 'var(--border-color)' }}>
                   <Card.Body className="p-4 p-md-5">
-                    <div className="d-flex align-items-center gap-3 mb-4">
-                      <div className="bg-success bg-opacity-20 p-2.5 rounded-xl">
-                        <Trophy size={28} className="text-success" strokeWidth={2} />
+                    <div className="d-flex align-items-start gap-4 mb-4">
+                      <div className="bg-success bg-opacity-10 p-3 rounded-2xl border border-success border-opacity-20 d-flex align-items-center justify-content-center shadow-sm" style={{ width: '64px', height: '64px' }}>
+                        <Trophy size={32} className="text-success" strokeWidth={2} />
                       </div>
-                      <div>
-                        <h5 className="fw-bold mb-0 tracking-tight" style={{ color: 'var(--text-contrast)' }}>Dominant Legal Assessment</h5>
-                        <p className="small mb-0 fw-medium opacity-70" style={{ color: 'var(--text-secondary)' }}>Neural prediction of the strongest judicial path</p>
+                      <div className="pt-1">
+                        <h5 className="fw-bold mb-1 tracking-tight" style={{ color: 'var(--text-contrast)', fontSize: '1.4rem' }}>Dominant Legal Assessment</h5>
+                        <p className="small mb-0 fw-medium opacity-70" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Neural prediction of the strongest judicial path</p>
                       </div>
                     </div>
 
@@ -261,9 +258,9 @@ const ArgumentMiner: React.FC = () => {
                           className="rounded-pill bg-dark bg-opacity-50"
                         />
                       </div>
-                      <div className="d-none d-md-block">
-                        <span className="small fw-bold text-uppercase tracking-widest d-block mb-1" style={{ color: 'var(--text-secondary)' }}>Status</span>
-                        <Badge bg="success" className="bg-opacity-15 text-success border border-success border-opacity-20 px-3 py-2 rounded-pill font-inter fw-bold">
+                      <div className="d-none d-md-block text-end">
+                        <span className="small fw-bold text-uppercase tracking-widest d-block mb-2" style={{ color: 'var(--text-secondary)', fontSize: '10px' }}>Strategy Status</span>
+                        <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-30 px-3 py-2 rounded-pill font-inter fw-bold shadow-sm">
                           OPTIMIZED FOR COURT
                         </Badge>
                       </div>

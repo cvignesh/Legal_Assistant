@@ -54,13 +54,14 @@ const SourceCard: React.FC<SourceCardProps> = ({ source, onCopy }) => {
                     </div>
                     {source.doc_url && (
                         <Button
-                            variant="link"
+                            variant="outline-primary"
                             size="sm"
-                            className="p-2 text-primary hover:text-white transition-all rounded-lg bg-primary bg-opacity-0 hover:bg-opacity-10 d-flex align-items-center gap-2"
+                            className="p-2 transition-all rounded-lg d-flex align-items-center gap-2 fw-bold shadow-sm"
+                            style={{ fontSize: '0.7rem', borderWidth: '1.5px' }}
                             onClick={() => window.open(source.doc_url, '_blank')}
                         >
-                            <span className="fw-bold" style={{ fontSize: '0.75rem' }}>PDF</span>
-                            <ExternalLink size={14} strokeWidth={2.5} />
+                            PDF
+                            <ExternalLink size={12} strokeWidth={3} />
                         </Button>
                     )}
                 </div>

@@ -67,11 +67,12 @@ const CitationCard: React.FC<CitationCardProps> = ({ citation, onCopy }) => {
                     <Button
                         variant="link"
                         size="sm"
-                        className="p-2 text-secondary hover:text-primary transition-all rounded-lg bg-white bg-opacity-0 hover:bg-opacity-5"
+                        className="p-2 transition-all rounded-lg bg-white bg-opacity-0 hover:bg-opacity-10 d-flex shadow-inner"
+                        style={{ color: 'var(--text-secondary)' }}
                         onClick={() => onCopy(contentText)}
                         title="Copy text"
                     >
-                        <Copy size={16} strokeWidth={2} />
+                        <Copy size={16} strokeWidth={2.5} />
                     </Button>
                 </div>
 

@@ -280,15 +280,17 @@ const IngestionPage = () => {
                 </Col>
 
                 <Col lg={8} className="d-flex flex-column">
-                    <div className="d-flex align-items-center justify-content-between mb-4">
-                        <h5 className="fw-bold mb-0 d-flex align-items-center gap-2" style={{ color: 'var(--text-contrast)' }}>
-                            <Activity size={22} className="text-primary" />
-                            Processing Pipeline
-                        </h5>
-                        <Badge className="bg-opacity-40 px-3.5 py-2 rounded-pill fw-bold tracking-wider" style={{ fontSize: '10px', background: 'var(--bg-soft)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }}>
-                            {jobs.length} ACTIVE THREADS
-                        </Badge>
-                    </div>
+                    {jobs.length > 0 && (
+                        <div className="d-flex align-items-center justify-content-between mb-4">
+                            <h5 className="fw-bold mb-0 d-flex align-items-center gap-2" style={{ color: 'var(--text-contrast)' }}>
+                                <Activity size={22} className="text-primary" />
+                                Processing Pipeline
+                            </h5>
+                            <Badge className="bg-opacity-40 px-3.5 py-2 rounded-pill fw-bold tracking-wider" style={{ fontSize: '10px', background: 'var(--bg-soft)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }}>
+                                {jobs.length} ACTIVE THREADS
+                            </Badge>
+                        </div>
+                    )}
 
                     <div className="d-flex flex-column gap-3 overflow-auto pe-2 flex-grow-1 custom-scrollbar" style={{ maxHeight: 'calc(100vh - 280px)' }}>
                         <AnimatePresence mode="popLayout">
@@ -296,11 +298,95 @@ const IngestionPage = () => {
                                 <motion.div
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
-                                    className="text-center p-5 opacity-40 rounded-3xl border border-dashed my-auto"
-                                    style={{ background: 'var(--bg-soft)', borderColor: 'var(--border-color)' }}
+                                    className="p-5 rounded-3xl my-auto d-flex flex-column gap-4"
+                                    style={{ background: 'var(--bg-soft)' }}
                                 >
-                                    <History size={64} className="mb-4 mx-auto text-secondary opacity-10" strokeWidth={1} />
-                                    <p className="mb-0 h6 fw-medium" style={{ color: 'var(--text-secondary)' }}>Pipeline idle. Upload documents to initiate.</p>
+                                    {/* Header */}
+                                    <div className="text-center mb-3">
+                                        <div className="d-inline-flex align-items-center justify-content-center mb-3 p-4 rounded-circle" style={{ background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', boxShadow: '0 8px 32px rgba(99, 102, 241, 0.3)' }}>
+                                            <Scale size={40} className="text-white" strokeWidth={2} />
+                                        </div>
+                                        <h4 className="fw-bold mb-2" style={{ color: 'var(--text-contrast)' }}>Legal Intelligence Hub</h4>
+                                        <p className="small fw-medium mb-0" style={{ color: 'var(--text-secondary)' }}>Upload documents to activate the neural processing pipeline</p>
+                                    </div>
+
+                                    {/* Key Indian Legal Codes */}
+                                    <Row className="g-3">
+                                        <Col md={6}>
+                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%)', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
+                                                <div className="d-flex align-items-start gap-3">
+                                                    <div className="bg-primary bg-opacity-10 p-2 rounded-lg flex-shrink-0">
+                                                        <Scale size={24} className="text-primary" strokeWidth={2} />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="fw-bold mb-1" style={{ color: 'var(--text-contrast)', fontSize: '13px' }}>Indian Penal Code (IPC)</h6>
+                                                        <p className="small mb-0" style={{ color: 'var(--text-secondary)', fontSize: '11px', lineHeight: '1.5' }}>Enacted 1860 • 511 Sections covering criminal offenses and punishments</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{ background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%)', border: '1px solid rgba(139, 92, 246, 0.2)' }}>
+                                                <div className="d-flex align-items-start gap-3">
+                                                    <div className="p-2 rounded-lg flex-shrink-0" style={{ background: 'rgba(139, 92, 246, 0.1)' }}>
+                                                        <FileText size={24} style={{ color: '#8B5CF6' }} strokeWidth={2} />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="fw-bold mb-1" style={{ color: 'var(--text-contrast)', fontSize: '13px' }}>Code of Criminal Procedure (CrPC)</h6>
+                                                        <p className="small mb-0" style={{ color: 'var(--text-secondary)', fontSize: '11px', lineHeight: '1.5' }}>1973 Act • 484 Sections managing criminal prosecution procedures</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%)', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                                                <div className="d-flex align-items-start gap-3">
+                                                    <div className="bg-success bg-opacity-10 p-2 rounded-lg flex-shrink-0">
+                                                        <Database size={24} className="text-success" strokeWidth={2} />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="fw-bold mb-1" style={{ color: 'var(--text-contrast)', fontSize: '13px' }}>Indian Evidence Act</h6>
+                                                        <p className="small mb-0" style={{ color: 'var(--text-secondary)', fontSize: '11px', lineHeight: '1.5' }}>1872 • 167 Sections governing admissibility and proof in courts</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                        <Col md={6}>
+                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(251, 146, 60, 0.05) 100%)', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
+                                                <div className="d-flex align-items-start gap-3">
+                                                    <div className="p-2 rounded-lg flex-shrink-0" style={{ background: 'rgba(245, 158, 11, 0.1)' }}>
+                                                        <Cpu size={24} style={{ color: '#F59E0B' }} strokeWidth={2} />
+                                                    </div>
+                                                    <div>
+                                                        <h6 className="fw-bold mb-1" style={{ color: 'var(--text-contrast)', fontSize: '13px' }}>Constitution of India</h6>
+                                                        <p className="small mb-0" style={{ color: 'var(--text-secondary)', fontSize: '11px', lineHeight: '1.5' }}>1950 • 470 Articles defining fundamental rights and state structure</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </Col>
+                                    </Row>
+
+                                    {/* Key Features */}
+                                    <div className="mt-3 p-4 rounded-2xl" style={{ background: 'rgba(99, 102, 241, 0.05)', border: '1px solid rgba(99, 102, 241, 0.1)' }}>
+                                        <h6 className="fw-bold mb-3 text-uppercase tracking-wider" style={{ color: 'var(--text-contrast)', fontSize: '12px', letterSpacing: '1.5px' }}>
+                                            <Search size={16} className="me-2" style={{ color: 'var(--primary)' }} />
+                                            Supported Document Types
+                                        </h6>
+                                        <div className="d-flex flex-wrap gap-2">
+                                            {['Supreme Court Judgments', 'High Court Orders', 'Indian Penal Code', 'CrPC', 'CPC', 'Evidence Act', 'Contracts Act'].map((type, i) => (
+                                                <Badge key={i} className="px-3 py-2 fw-semibold rounded-pill" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--text-main)', border: '1px solid rgba(99, 102, 241, 0.25)', fontSize: '11px' }}>
+                                                    {type}
+                                                </Badge>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Call to Action */}
+                                    <div className="text-center mt-2">
+                                        <p className="small fw-bold text-uppercase tracking-widest mb-0" style={{ color: 'var(--text-secondary)', fontSize: '10px', opacity: 0.6 }}>
+                                            Drag files or click browse to begin
+                                        </p>
+                                    </div>
                                 </motion.div>
                             ) : (
                                 jobs.map((job) => {

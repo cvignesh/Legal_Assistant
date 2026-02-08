@@ -174,7 +174,7 @@ const PetitionDrafter: React.FC = () => {
                                     className="bg-dark bg-opacity-40 rounded-xl py-2.5 px-3 shadow-none focus-border-primary transition-all cursor-pointer font-inter"
                                     style={{ color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
                                 >
-                                    {DOCUMENT_TYPES.map(t => <option key={t.value} value={t.value} className="bg-dark text-black">{t.label}</option>)}
+                                    {DOCUMENT_TYPES.map(t => <option key={t.value} value={t.value} style={{ background: '#0F172A', color: '#fff' }}>{t.label}</option>)}
                                 </Form.Select>
                             </Form.Group>
 
@@ -190,8 +190,8 @@ const PetitionDrafter: React.FC = () => {
                                     style={{ lineHeight: '1.6', color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
                                 />
                                 <div className="mt-2 d-flex justify-content-between">
-                                    <span className="small text-secondary fw-medium">{userStory.length} characters</span>
-                                    <span className="small text-secondary opacity-50 fw-medium">Ready for Analysis</span>
+                                    <span className="small fw-bold" style={{ color: '#94A3B8', fontSize: '11px' }}>{userStory.length} characters</span>
+                                    <span className="small fw-bold" style={{ color: '#94A3B8', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ready for Analysis</span>
                                 </div>
                             </Form.Group>
 
@@ -230,10 +230,14 @@ const PetitionDrafter: React.FC = () => {
                             </AnimatePresence>
 
                             {error && (
-                                <div className="mt-3 p-3 rounded-xl bg-danger bg-opacity-5 border border-danger border-opacity-10 text-danger small d-flex align-items-center gap-2">
-                                    <AlertTriangle size={16} />
-                                    <span className="fw-medium">{error}</span>
-                                </div>
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.95 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="mt-4 p-3 rounded-xl bg-danger bg-opacity-20 border border-danger border-opacity-30 d-flex align-items-center gap-2 shadow-lg shadow-danger/10"
+                                >
+                                    <AlertTriangle size={18} className="text-danger flex-shrink-0" />
+                                    <span className="fw-bold small" style={{ color: '#fff', fontSize: '11px', letterSpacing: '0.3px' }}>Error: {error}</span>
+                                </motion.div>
                             )}
                         </Card.Body>
                     </Card>

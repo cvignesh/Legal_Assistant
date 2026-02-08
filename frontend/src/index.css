@@ -246,9 +246,21 @@ h6 {
 .btn-primary {
   background-color: var(--primary) !important;
   border-color: var(--primary) !important;
+  color: #ffffff !important;
 }
 
 .btn-primary:hover {
   background-color: var(--primary-hover) !important;
   border-color: var(--primary-hover) !important;
+}
+
+.btn-outline-primary {
+  color: var(--primary) !important;
+  border-color: var(--primary) !important;
+  border-width: 1.5px !important;
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--primary) !important;
+  color: #ffffff !important;
 }
