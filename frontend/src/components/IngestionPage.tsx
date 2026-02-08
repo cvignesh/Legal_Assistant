@@ -380,13 +380,6 @@ const IngestionPage = () => {
                                             ))}
                                         </div>
                                     </div>
-
-                                    {/* Call to Action */}
-                                    <div className="text-center mt-2">
-                                        <p className="small fw-bold text-uppercase tracking-widest mb-0" style={{ color: 'var(--text-secondary)', fontSize: '10px', opacity: 0.6 }}>
-                                            Drag files or click browse to begin
-                                        </p>
-                                    </div>
                                 </motion.div>
                             ) : (
                                 jobs.map((job) => {
