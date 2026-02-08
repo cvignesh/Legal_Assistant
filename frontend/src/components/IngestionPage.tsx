@@ -10,7 +10,6 @@ import {
     Activity,
     Cpu,
     Search,
-    Zap,
     Scale
 } from 'lucide-react';
 import { UploadJob, JobStatus } from '../types';
@@ -23,15 +22,16 @@ const IngestionPage = () => {
     const [jobs, setJobs] = useState<UploadJob[]>([]);
     const [isDragging, setIsDragging] = useState(false);
     const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+    const [isUploadMode, setIsUploadMode] = useState(false);
     const { theme } = useTheme();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Simplified UI Stages
     const ui_stages = [
-        { key: 'queued', label: 'Queued', icon: History, color: 'var(--primary)' },
-        { key: 'parsing', label: 'Analyzing', icon: Search, color: 'var(--primary)' },
-        { key: 'indexing', label: 'Indexing', icon: Database, color: 'var(--primary)' },
-        { key: 'completed', label: 'Ready', icon: Zap, color: 'var(--primary)' }
+        { key: 'queued', label: 'Queued', icon: History, color: '#F59E0B' }, // Amber
+        { key: 'parsing', label: 'Analyzing', icon: Search, color: '#6366F1' }, // Indigo
+        { key: 'indexing', label: 'Indexing', icon: Database, color: '#8B5CF6' }, // Purple
+        { key: 'completed', label: 'Ready', icon: CheckCircle, color: '#10B981' } // Emerald
     ];
 
     const stages_order: JobStatus[] = ['queued', 'parsing', 'preview_ready', 'indexing', 'completed'];
@@ -76,6 +76,7 @@ const IngestionPage = () => {
                 createdAt: new Date().toISOString(),
             }));
             setJobs(prev => [...newJobs, ...prev]);
+            setIsUploadMode(false);
         } catch (error: any) {
             console.error('Upload failed:', error);
         }
@@ -123,22 +124,28 @@ const IngestionPage = () => {
         j.type === (activeTab === 'acts' ? 'act' : 'judgment')
     );
 
-    const activeJob = selectedJobId
-        ? jobs.find(j => j.jobId === selectedJobId)
-        : currentTabJobs[0];
+    const activeJob = isUploadMode
+        ? null
+        : selectedJobId
+            ? jobs.find(j => j.jobId === selectedJobId)
+            : currentTabJobs[0];
 
     return (
         <Container fluid className="p-4 min-vh-100 d-flex flex-column" style={{ background: 'transparent' }}>
             <header className="mb-5 fade-in">
                 <div className="d-flex align-items-center gap-3 mb-2">
                     <div className="position-relative">
-                        <div className="p-3 rounded-xl border d-flex align-items-center justify-content-center position-relative z-10" style={{ background: 'var(--accent-bg)', borderColor: 'var(--border-color)' }}>
-                            <CloudUpload size={32} style={{ color: 'var(--primary)' }} />
+                        <div className="p-3 rounded-2xl d-flex align-items-center justify-content-center position-relative z-10 shadow-lg"
+                            style={{
+                                background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+                                border: '1px solid rgba(255, 255, 255, 0.1)'
+                            }}>
+                            <CloudUpload size={32} style={{ color: '#FFFFFF' }} />
                         </div>
-                        <div className="position-absolute w-100 h-100 top-0 start-0 opacity-40" style={{ background: 'radial-gradient(circle, var(--primary) 0%, transparent 70%)', filter: 'blur(12px)', zIndex: 0 }} />
+                        <div className="position-absolute w-100 h-100 top-0 start-0 opacity-40" style={{ background: 'radial-gradient(circle, #6366F1 0%, transparent 70%)', filter: 'blur(12px)', zIndex: 0 }} />
                     </div>
                     <div>
-                        <h2 className="fw-bold mb-0" style={{ color: 'var(--text-accent)' }}>Cloud Ingestion</h2>
+                        <h2 className="fw-bold mb-0" style={{ color: theme === 'light' ? 'var(--text-main)' : '#FFFFFF' }}>Cloud Ingestion</h2>
                         <p className="mb-0 fw-medium opacity-80" style={{ color: 'var(--text-secondary)' }}>Neural processing pipeline for legal documentation.</p>
                     </div>
                 </div>
@@ -157,7 +164,7 @@ const IngestionPage = () => {
                                 <Nav.Item>
                                     <Nav.Link
                                         active={activeTab === 'judgments'}
-                                        onClick={() => { setActiveTab('judgments'); setSelectedJobId(null); }}
+                                        onClick={() => { setActiveTab('judgments'); setSelectedJobId(null); setIsUploadMode(false); }}
                                         className="rounded-pill py-2 px-4 border-0 transition-all duration-200 fw-semibold"
                                     >
                                         Judgments
@@ -166,7 +173,7 @@ const IngestionPage = () => {
                                 <Nav.Item>
                                     <Nav.Link
                                         active={activeTab === 'acts'}
-                                        onClick={() => { setActiveTab('acts'); setSelectedJobId(null); }}
+                                        onClick={() => { setActiveTab('acts'); setSelectedJobId(null); setIsUploadMode(false); }}
                                         className="rounded-pill py-2 px-4 border-0 transition-all duration-200 fw-semibold"
                                     >
                                         Acts
@@ -330,16 +337,16 @@ const IngestionPage = () => {
                                         <div
                                             className="px-4 py-4 d-flex align-items-center gap-3 position-relative overflow-hidden"
                                             style={{
-                                                background: 'linear-gradient(90deg, #1E293B 0%, #0F172A 100%)',
-                                                borderBottom: '2px solid #6366F1'
+                                                background: theme === 'light' ? 'linear-gradient(90deg, #F1F5F9 0%, #E2E8F0 100%)' : 'linear-gradient(90deg, #1E293B 0%, #0F172A 100%)',
+                                                borderBottom: theme === 'light' ? '2px solid var(--primary)' : '2px solid #6366F1'
                                             }}
                                         >
-                                            <div className="bg-white bg-opacity-10 p-2.5 rounded-xl border border-white border-opacity-10">
-                                                <Scale className="text-white" size={24} strokeWidth={2.5} />
+                                            <div className="bg-primary bg-opacity-10 p-2.5 rounded-xl border border-primary border-opacity-10">
+                                                <Scale className="text-primary" size={24} strokeWidth={2.5} />
                                             </div>
                                             <div className="flex-grow-1 overflow-hidden">
                                                 <div className="d-flex align-items-center gap-2 mb-0.5">
-                                                    <h6 className="mb-0 fw-bold text-white text-truncate font-inter" style={{ fontSize: '1.05rem', letterSpacing: '-0.01em' }}>
+                                                    <h6 className="mb-0 fw-bold text-truncate font-inter" style={{ fontSize: '1.05rem', letterSpacing: '-0.01em', color: theme === 'light' ? 'var(--text-main)' : 'white' }}>
                                                         {activeJob.summary?.case_title || activeJob.filename}
                                                     </h6>
                                                     {activeJob.status === 'completed' && (
@@ -357,9 +364,59 @@ const IngestionPage = () => {
                                         {/* Content Preview / Summary */}
                                         <div className="p-4 flex-grow-1 overflow-auto custom-scrollbar">
                                             <div className="mb-4">
-                                                <span className="small fw-bold text-uppercase tracking-widest mb-2 d-block" style={{ color: 'var(--text-secondary)', fontSize: '10px' }}>Neural Summary</span>
-                                                <div className="p-3.5 rounded-2xl border mb-3" style={{ lineHeight: '1.7', color: 'var(--text-main)', fontStyle: 'italic', fontSize: '0.95rem', background: 'var(--pill-bg)', borderColor: 'var(--border-color)' }}>
-                                                    {HighlightLegalText(activeJob.summary?.abstract || `Extracted segments from ${activeJob.filename}. The neural engine is currently mapping Section protocols and statutory dependencies for research retrieval.`)}
+                                                <span className="small fw-bold text-uppercase tracking-widest mb-3 d-block" style={{ color: 'var(--text-secondary)', fontSize: '10px' }}>Neural Process Log</span>
+                                                <div className="p-4 rounded-2xl border mb-3" style={{ background: 'var(--bg-soft)', borderColor: 'var(--border-color)', minHeight: '160px' }}>
+                                                    <div className="d-flex flex-column gap-3">
+                                                        {/* History Log Items */}
+                                                        {[
+                                                            { stage: 'queued', label: 'Document uploaded to secure vault', time: '00:00' },
+                                                            { stage: 'parsing', label: 'Analyzing document structure & layout', time: '00:02' },
+                                                            { stage: 'indexing', label: 'Vectorizing segments & citations', time: '00:05' },
+                                                            { stage: 'completed', label: 'Indexing complete. Ready for retrieval.', time: '00:08' }
+                                                        ].filter(step => {
+                                                            const stepIndex = stages_order.indexOf(step.stage as JobStatus);
+                                                            const currentIndex = stages_order.indexOf(activeJob.status === 'preview_ready' ? 'parsing' : activeJob.status);
+                                                            return stepIndex <= currentIndex || (activeJob.status === 'completed');
+                                                        }).map((step, i) => (
+                                                            <div key={i} className="d-flex gap-3">
+                                                                <div className="d-flex flex-column align-items-center">
+                                                                    <div className={`rounded-circle d-flex align-items-center justify-content-center ${activeJob.status === step.stage || (step.stage === 'completed' && activeJob.status === 'completed') ? 'pulse-ring' : ''}`}
+                                                                        style={{
+                                                                            width: '18px',
+                                                                            height: '18px',
+                                                                            background: activeJob.status === step.stage ? 'var(--primary)' : 'rgba(148, 163, 184, 0.2)',
+                                                                            flexShrink: 0
+                                                                        }}>
+                                                                        {activeJob.status === step.stage && <div className="bg-white rounded-circle" style={{ width: '6px', height: '6px' }} />}
+                                                                        {stages_order.indexOf(activeJob.status) > stages_order.indexOf(step.stage as JobStatus) && <CheckCircle size={10} className="text-success" />}
+                                                                    </div>
+                                                                    {i !== 3 && <div className="flex-grow-1 my-1" style={{ width: '2px', background: 'var(--border-color)', minHeight: '12px' }} />}
+                                                                </div>
+                                                                <div className={`d-flex flex-column ${activeJob.status === step.stage ? 'opacity-100' : 'opacity-60'}`}>
+                                                                    <span className="fw-bold" style={{ fontSize: '11px', color: 'var(--text-main)' }}>{step.label}</span>
+                                                                    <span className="small font-monospace" style={{ fontSize: '9px', color: 'var(--text-secondary)' }}>T+{step.time}s • {step.stage.toUpperCase()}</span>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+
+                                                        {/* Final Abstract if Ready */}
+                                                        {activeJob.status === 'completed' && (
+                                                            <motion.div
+                                                                initial={{ opacity: 0, y: 10 }}
+                                                                animate={{ opacity: 1, y: 0 }}
+                                                                className="mt-2 pt-3 border-top border-dashed"
+                                                                style={{ borderColor: 'var(--border-color)' }}
+                                                            >
+                                                                <div className="d-flex gap-2 mb-2">
+                                                                    <FileText size={12} className="text-primary mt-0.5" />
+                                                                    <span className="fw-bold text-uppercase" style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>Extracted Abstract</span>
+                                                                </div>
+                                                                <p className="mb-0 fst-italic" style={{ fontSize: '0.9rem', color: 'var(--text-main)', lineHeight: '1.6' }}>
+                                                                    "{HighlightLegalText(activeJob.summary?.abstract || `Extracted judicial content from ${activeJob.filename}.`)}"
+                                                                </p>
+                                                            </motion.div>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </div>
 
@@ -380,7 +437,7 @@ const IngestionPage = () => {
                                                 variant="outline-primary"
                                                 size="sm"
                                                 className="w-100 mt-4 rounded-xl py-2 fw-bold d-flex align-items-center justify-content-center gap-2 border-opacity-20"
-                                                onClick={() => setSelectedJobId(null)}
+                                                onClick={() => { setIsUploadMode(true); setSelectedJobId(null); }}
                                             >
                                                 <CloudUpload size={14} /> Upload More Sources
                                             </Button>
@@ -509,7 +566,7 @@ const IngestionPage = () => {
                                         <div className="d-flex flex-wrap gap-2">
                                             {['Supreme Court Judgments', 'High Court Orders', 'Indian Penal Code', 'CrPC', 'CPC', 'Evidence Act', 'Contracts Act'].map((type, i) => (
                                                 <Badge key={i} className="px-3 py-2 fw-semibold rounded-pill" style={{
-                                                    background: 'var(--accent-bg)',
+                                                    background: 'var(--pill-bg)',
                                                     color: 'var(--text-main)',
                                                     border: '1px solid var(--border-color)',
                                                     fontSize: '11px'
@@ -532,7 +589,7 @@ const IngestionPage = () => {
                                             animate={{ opacity: 1, scale: 1, y: 0 }}
                                             exit={{ opacity: 0, scale: 0.9 }}
                                             layout
-                                            onClick={() => setSelectedJobId(job.jobId)}
+                                            onClick={() => { setSelectedJobId(job.jobId); setIsUploadMode(false); }}
                                             style={{ cursor: 'pointer' }}
                                         >
                                             <Card className="glass rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 border-opacity-50" style={{ borderColor: 'var(--border-color)' }}>
@@ -553,7 +610,13 @@ const IngestionPage = () => {
                                                                 <span className="fw-bold tracking-tighter" style={{ fontSize: '1.2rem', color: info.color }}>{progress}%</span>
                                                             </div>
                                                             <div className="d-flex gap-2 align-items-center">
-                                                                <Badge className="rounded-pill px-2 py-0.5" style={{ background: `${info.color}20`, color: info.color, fontSize: '9px', textTransform: 'uppercase' }}>
+                                                                <Badge className="rounded-pill px-2 py-0.5" style={{
+                                                                    background: theme === 'light' ? `${info.color}15` : `${info.color}25`,
+                                                                    color: info.color,
+                                                                    fontSize: '9px',
+                                                                    textTransform: 'uppercase',
+                                                                    border: `1px solid ${info.color}30`
+                                                                }}>
                                                                     {job.type}
                                                                 </Badge>
                                                                 <div className="bg-secondary bg-opacity-20 flex-grow-1 rounded-pill overflow-hidden" style={{ height: '4px' }}>
@@ -567,50 +630,51 @@ const IngestionPage = () => {
                                                                         }}
                                                                     />
                                                                 </div>
-                                                                <span className="small fw-bold" style={{ fontSize: '0.65rem', color: '#fff' }}>
+                                                                <span className="small fw-bold" style={{ fontSize: '0.65rem', color: info.color }}>
                                                                     {info.label.toUpperCase()}
                                                                 </span>
                                                             </div>
                                                         </div>
                                                     </div>
 
+
                                                     {/* Attractive Stage Indicators */}
                                                     <div className="position-relative mb-5 px-3">
-                                                        <div className="d-flex justify-content-between align-items-center position-relative z-10">
+                                                        <div className="d-flex justify-content-between align-items-start position-relative z-10">
                                                             {ui_stages.map((stage) => {
                                                                 const isPast = stages_order.indexOf(job.status as any) >= stages_order.indexOf(stage.key as any) || job.status === 'completed';
                                                                 const isCurrent = (stage.key === 'parsing' && job.status === 'preview_ready') || (stage.key === job.status);
 
                                                                 return (
-                                                                    <div key={stage.key} className="d-flex flex-column align-items-center position-relative" style={{ width: '60px' }}>
+                                                                    <div key={stage.key} className="d-flex flex-column align-items-center position-relative" style={{ width: '90px' }}>
                                                                         <motion.div
                                                                             initial={false}
                                                                             animate={{
-                                                                                scale: isCurrent ? 1.2 : 1,
+                                                                                scale: isCurrent ? 1.1 : 1,
                                                                                 backgroundColor: isCurrent ? stage.color : isPast ? `${stage.color}15` : 'var(--bg-soft)',
                                                                                 borderColor: isCurrent || isPast ? stage.color : 'var(--border-color)',
-                                                                                boxShadow: isCurrent ? (theme === 'light' ? `0 0 20px ${stage.color}44` : `0 0 25px ${stage.color}88`) : 'none'
+                                                                                boxShadow: isCurrent ? (theme === 'light' ? `0 0 25px ${stage.color}66` : `0 0 35px ${stage.color}99`) : 'none'
                                                                             }}
                                                                             className="rounded-circle d-flex align-items-center justify-content-center transition-all duration-500 border-2"
                                                                             style={{
-                                                                                width: '40px',
-                                                                                height: '40px',
+                                                                                width: '64px',
+                                                                                height: '64px',
                                                                                 color: isCurrent ? '#fff' : isPast ? stage.color : 'var(--text-secondary)',
                                                                                 zIndex: 2
                                                                             }}
                                                                         >
-                                                                            {isCurrent ? <Spinner animation="border" size="sm" style={{ width: '18px', height: '18px', color: '#fff' }} /> : <stage.icon size={16} strokeWidth={2.5} />}
+                                                                            {(isCurrent && stage.key !== 'completed') ? <Spinner animation="border" style={{ width: '32px', height: '32px', color: '#fff', borderWidth: '3px' }} /> : <stage.icon size={28} strokeWidth={2.5} />}
                                                                             {isCurrent && (
                                                                                 <motion.div
                                                                                     className="position-absolute rounded-circle"
                                                                                     initial={{ scale: 0.8, opacity: 0.5 }}
-                                                                                    animate={{ scale: 2, opacity: 0 }}
+                                                                                    animate={{ scale: 1.6, opacity: 0 }}
                                                                                     transition={{ repeat: Infinity, duration: 1.5 }}
-                                                                                    style={{ width: '40px', height: '40px', border: `2px solid ${stage.color}`, zIndex: 1 }}
+                                                                                    style={{ width: '64px', height: '64px', border: `3px solid ${stage.color}`, zIndex: 1 }}
                                                                                 />
                                                                             )}
                                                                         </motion.div>
-                                                                        <span className="mt-3 fw-bold tracking-tighter text-center" style={{ fontSize: '10px', color: isCurrent ? stage.color : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.8px', opacity: isCurrent || isPast ? 1 : 0.4 }}>
+                                                                        <span className="mt-3 fw-bold tracking-tighter text-center" style={{ fontSize: '11px', color: isCurrent ? stage.color : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.8px', opacity: isCurrent || isPast ? 1 : 0.6 }}>
                                                                             {stage.label}
                                                                         </span>
                                                                     </div>
@@ -618,7 +682,7 @@ const IngestionPage = () => {
                                                             })}
                                                         </div>
                                                         {/* Connecting Line */}
-                                                        <div className="position-absolute top-50 start-0 w-100 translate-middle-y px-5" style={{ height: '2px', background: 'var(--border-color)', zIndex: 1 }}>
+                                                        <div className="position-absolute start-0 w-100 translate-middle-y px-5" style={{ top: '32px', height: '3px', background: 'var(--border-color)', zIndex: 1 }}>
                                                             <motion.div
                                                                 className="h-100"
                                                                 initial={{ width: 0 }}
@@ -632,7 +696,12 @@ const IngestionPage = () => {
                                                         <motion.div
                                                             initial={{ height: 0, opacity: 0 }}
                                                             animate={{ height: 'auto', opacity: 1 }}
-                                                            className="mt-4 p-3 bg-danger bg-opacity-5 text-danger small rounded-2xl border border-danger border-opacity-10 d-flex align-items-center gap-2 shadow-inner"
+                                                            className="mt-4 p-3 rounded-2xl border d-flex align-items-center gap-2 shadow-inner"
+                                                            style={{
+                                                                background: theme === 'light' ? '#FEF2F2' : 'rgba(239, 68, 68, 0.1)',
+                                                                borderColor: theme === 'light' ? '#FCA5A5' : 'rgba(239, 68, 68, 0.2)',
+                                                                color: theme === 'light' ? '#B91C1C' : '#FCA5A5'
+                                                            }}
                                                         >
                                                             <AlertCircle size={16} strokeWidth={2.5} />
                                                             <span className="fw-bold text-uppercase tracking-tight" style={{ fontSize: '11px' }}>Error: {job.error}</span>
@@ -643,7 +712,12 @@ const IngestionPage = () => {
                                                         <motion.div
                                                             initial={{ height: 0, opacity: 0 }}
                                                             animate={{ height: 'auto', opacity: 1 }}
-                                                            className="mt-4 p-3 bg-success bg-opacity-5 text-success small rounded-2xl border border-success border-opacity-10 d-flex align-items-center gap-2 shadow-inner"
+                                                            className="mt-4 p-3 rounded-2xl border d-flex align-items-center gap-2 shadow-inner"
+                                                            style={{
+                                                                background: theme === 'light' ? '#ECFDF5' : 'rgba(16, 185, 129, 0.1)',
+                                                                borderColor: theme === 'light' ? '#6EE7B7' : 'rgba(16, 185, 129, 0.2)',
+                                                                color: theme === 'light' ? '#047857' : '#6EE7B7'
+                                                            }}
                                                         >
                                                             <CheckCircle size={16} strokeWidth={2.5} />
                                                             <span className="fw-bold text-uppercase tracking-tight" style={{ fontSize: '11px' }}>Vectorized: {job.summary.total_chunks} sectors mapped.</span>

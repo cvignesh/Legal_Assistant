@@ -76,7 +76,9 @@ const ChatAssistantPage: React.FC = () => {
     };
 
     useEffect(() => {
-        scrollToBottom();
+        if (messages.length > 0) {
+            scrollToBottom();
+        }
     }, [messages, isLoading]);
 
     useEffect(() => {
@@ -266,17 +268,19 @@ const ChatAssistantPage: React.FC = () => {
                     </motion.div>
                     <div className="d-flex flex-column">
                         <div className="d-flex align-items-center gap-2">
-                            <h3 className="h5 fw-bold mb-0 m-0" style={{ color: '#FFFFFF', letterSpacing: '0.5px' }}>
-                                Jeyabalakrishnan <span className="opacity-50 mx-1">vs.</span> Secretary
-                            </h3>
-                            <div className="rounded-circle" style={{ width: '4px', height: '4px', background: 'rgba(255,255,255,0.3)' }} />
+                            <h2 className="fw-bold mb-0 m-0" style={{ color: theme === 'light' ? 'var(--text-main)' : '#FFFFFF', letterSpacing: '0.5px' }}>
+                                Chat Assistant
+                            </h2>
+                            <div className="rounded-circle" style={{ width: '4px', height: '4px', background: theme === 'light' ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.3)' }} />
                             <span className="small fw-bold text-uppercase tracking-widest text-primary" style={{ fontSize: '10px' }}>
                                 Neural Engine Active
                             </span>
+                            <span className="text-secondary opacity-50 mx-1">•</span>
+                            <span className="small opacity-70" style={{ color: theme === 'light' ? 'var(--text-secondary)' : '#94a3b8', fontSize: '11px' }}>Session {sessionId?.slice(0, 8)}</span>
                         </div>
                         <div className="d-flex align-items-center gap-2 mt-1">
                             <div className="rounded-circle" style={{ width: '6px', height: '6px', background: '#10b981', boxShadow: '0 0 8px #10b981' }} />
-                            <span className="small opacity-60 fw-medium" style={{ fontSize: '11px' }}>JUDICIAL PROTOCOL OPERATIONAL</span>
+                            <span className="small opacity-60 fw-medium" style={{ fontSize: '11px', color: theme === 'light' ? 'var(--text-secondary)' : 'rgba(255, 255, 255, 0.6)' }}>JUDICIAL PROTOCOL OPERATIONAL</span>
                         </div>
                     </div>
                 </div>
@@ -289,8 +293,8 @@ const ChatAssistantPage: React.FC = () => {
                         className="d-flex align-items-center gap-2 rounded-xl px-4 py-2.5 transition-all fw-bold text-decoration-none border"
                         style={{
                             background: 'transparent',
-                            color: 'rgba(255,255,255,0.6)',
-                            borderColor: 'rgba(255,255,255,0.1)',
+                            color: theme === 'light' ? 'var(--text-secondary)' : 'rgba(255,255,255,0.6)',
+                            borderColor: theme === 'light' ? 'var(--border-color)' : 'rgba(255,255,255,0.1)',
                             transition: 'all 0.3s ease'
                         }}
                         onMouseEnter={(e) => {
@@ -299,8 +303,8 @@ const ChatAssistantPage: React.FC = () => {
                             e.currentTarget.style.background = 'rgba(244, 63, 94, 0.05)';
                         }}
                         onMouseLeave={(e) => {
-                            e.currentTarget.style.color = 'rgba(255,255,255,0.6)';
-                            e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
+                            e.currentTarget.style.color = theme === 'light' ? 'var(--text-secondary)' : 'rgba(255,255,255,0.6)';
+                            e.currentTarget.style.borderColor = theme === 'light' ? 'var(--border-color)' : 'rgba(255,255,255,0.1)';
                             e.currentTarget.style.background = 'transparent';
                         }}
                     >
@@ -383,10 +387,10 @@ const ChatAssistantPage: React.FC = () => {
                             </span>
                         </h1>
 
-                        <p className="h5 fw-medium mb-5 px-4" style={{
+                        <p className="h4 fw-medium mb-5 px-4" style={{
                             lineHeight: '1.7',
                             color: 'var(--text-secondary)',
-                            maxWidth: '600px',
+                            maxWidth: '700px',
                             margin: '0 auto 2rem'
                         }}>
                             Advanced neural search across <span className="text-primary fw-bold">10,000+</span> judicial records.
@@ -411,7 +415,7 @@ const ChatAssistantPage: React.FC = () => {
                                         style={{
                                             background: 'var(--pill-bg)',
                                             color: 'var(--text-main)',
-                                            fontSize: '12px',
+                                            fontSize: '13px',
                                             letterSpacing: '0.3px',
                                             borderColor: 'var(--border-color)',
                                             backdropFilter: 'blur(4px)'
@@ -427,7 +431,7 @@ const ChatAssistantPage: React.FC = () => {
                         <div className="mt-5">
                             <p className="small fw-bold text-uppercase tracking-widest mb-4" style={{
                                 color: 'var(--text-secondary)',
-                                fontSize: '11px',
+                                fontSize: '12px',
                                 letterSpacing: '2px'
                             }}>
                                 Popular Queries
@@ -453,7 +457,7 @@ const ChatAssistantPage: React.FC = () => {
                                                 background: 'var(--bg-card)',
                                                 color: 'var(--text-main)',
                                                 border: '1px solid var(--border-color)',
-                                                fontSize: '13px'
+                                                fontSize: '14px'
                                             }}
                                             onClick={() => setInput(prompt.text)}
                                         >
