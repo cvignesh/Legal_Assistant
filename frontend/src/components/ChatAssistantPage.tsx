@@ -16,6 +16,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { useTheme } from '../context/ThemeContext';
 import CitationCard from './ChatBot/CitationCard';
 import SourceCard, { GroupedSource } from './ChatBot/SourceCard';
 
@@ -56,6 +57,7 @@ const ChatAssistantPage: React.FC = () => {
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [sessionId, setSessionId] = useState<string | null>(null);
+    const { theme } = useTheme();
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -86,6 +88,28 @@ const ChatAssistantPage: React.FC = () => {
             textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
         }
     }, [input]);
+
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+
+    useEffect(() => {
+        audioRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3');
+        audioRef.current.load();
+        audioRef.current.volume = 0.3;
+    }, []);
+
+    const playSystemSound = () => {
+        if (audioRef.current) {
+            audioRef.current.currentTime = 0;
+            audioRef.current.play().catch(err => {
+                console.debug('Audio play blocked/skipped:', err);
+                const unlockAudio = () => {
+                    audioRef.current?.play();
+                    window.removeEventListener('click', unlockAudio);
+                };
+                window.addEventListener('click', unlockAudio);
+            });
+        }
+    };
 
     const handleSend = async () => {
         if (!input.trim() || !sessionId || isLoading) return;
@@ -121,6 +145,7 @@ const ChatAssistantPage: React.FC = () => {
             };
 
             setMessages(prev => [...prev, assistantMessage]);
+            playSystemSound();
         } catch (error) {
             console.error('Chat error:', error);
             const errorMessage: Message = {
@@ -129,6 +154,7 @@ const ChatAssistantPage: React.FC = () => {
                 timestamp: new Date(),
             };
             setMessages(prev => [...prev, errorMessage]);
+            playSystemSound();
         } finally {
             setIsLoading(false);
         }
@@ -167,65 +193,259 @@ const ChatAssistantPage: React.FC = () => {
     };
 
     return (
-        <div className="d-flex flex-column h-100vh position-relative font-inter" style={{ background: 'rgba(30, 41, 59, 0.4)', backdropFilter: 'blur(20px)' }}>
-            {/* Header - Glassmorphism */}
-            <header className="glass-header px-4 py-3.5 d-flex align-items-center justify-content-between sticky-top z-50 border-bottom" style={{ borderColor: 'var(--border-color)' }}>
-                <div className="d-flex align-items-center gap-3">
-                    <div className="bg-primary bg-opacity-15 p-2.5 rounded-xl border border-primary border-opacity-20 d-flex align-items-center justify-content-center">
-                        <Scale className="text-primary" size={22} strokeWidth={2} />
-                    </div>
+        <div className="d-flex flex-column vh-100 position-relative font-inter" style={{
+            background: theme === 'light'
+                ? 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)'
+                : 'linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.9) 50%, rgba(15, 23, 42, 0.95) 100%)',
+            backdropFilter: 'blur(20px)'
+        }}>
+            {/* Premium Header with Gradient */}
+            <motion.header
+                initial={{ y: -20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                className="glass-header px-5 py-4 d-flex align-items-center justify-content-between sticky-top z-50 position-relative overflow-hidden"
+                style={{
+                    background: theme === 'light'
+                        ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(241, 245, 249, 0.8) 100%)'
+                        : 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%)',
+                    backdropFilter: 'blur(20px)',
+                    borderBottom: '1px solid var(--border-color)',
+                    boxShadow: theme === 'light'
+                        ? '0 4px 20px rgba(99, 102, 241, 0.08)'
+                        : '0 4px 24px rgba(99, 102, 241, 0.15)',
+                    paddingRight: '320px'
+                }}
+            >
+                {/* Animated Background Shimmer */}
+                <motion.div
+                    className="position-absolute w-100 h-100"
+                    initial={{ x: '-100%' }}
+                    animate={{ x: '100%' }}
+                    transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
+                    style={{
+                        background: 'linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.1), transparent)',
+                        pointerEvents: 'none'
+                    }}
+                />
+
+                <div className="d-flex align-items-center gap-4 position-relative">
+                    <motion.div
+                        animate={{
+                            scale: [1, 1.05, 1],
+                        }}
+                        transition={{
+                            duration: 4,
+                            repeat: Infinity,
+                            ease: "easeInOut"
+                        }}
+                        className="p-3 rounded-2xl d-flex align-items-center justify-content-center position-relative shadow-2xl"
+                        style={{
+                            background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+                            border: '1px solid rgba(255, 255, 255, 0.1)'
+                        }}
+                    >
+                        <Scale size={24} strokeWidth={2.5} style={{ color: '#FFFFFF' }} className="position-relative z-10" />
+                        <div
+                            className="position-absolute w-100 h-100 rounded-2xl"
+                            style={{
+                                background: 'inherit',
+                                filter: 'blur(15px)',
+                                opacity: 0.5,
+                                zIndex: 0
+                            }}
+                        />
+                    </motion.div>
                     <div>
-                        <h5 className="mb-0 fw-bold tracking-tight" style={{ color: 'var(--text-contrast)' }}>Legal Research Intelligence</h5>
-                        <p className="small mb-0 d-flex align-items-center gap-2 fw-medium" style={{ color: 'var(--text-secondary)' }}>
-                            <span className="relative d-flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
+                        <h4 className="mb-1 fw-bold tracking-tight" style={{ color: 'var(--text-contrast)' }}>
+                            Chat Assistant
+                        </h4>
+                        <p className="small mb-0 d-flex align-items-center gap-2 fw-medium">
+                            <span className="badge-dot" style={{ backgroundColor: '#10B981', width: '8px', height: '8px', borderRadius: '50%', display: 'inline-block' }}></span>
+                            <span style={{ color: '#10B981', fontSize: '11px', letterSpacing: '0.5px' }} className="fw-bold text-uppercase">
+                                Neural Engine Active
                             </span>
-                            Active Deployment • Session {sessionId?.slice(0, 8)}
+                            <span style={{ color: 'var(--text-secondary)', opacity: 0.4 }}>•</span>
+                            <span>Session {sessionId?.slice(0, 8)}</span>
                         </p>
                     </div>
                 </div>
-                <div className="d-flex gap-2.5">
-                    <Button variant="outline-secondary" size="sm" onClick={handleClear} className="d-flex align-items-center gap-2 rounded-xl px-3.5 py-2 transition-all" style={{ borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}>
-                        <Trash2 size={15} /> <span className="fw-semibold">Archive Session</span>
+
+                <div className="d-flex align-items-center gap-3 position-relative" style={{ marginLeft: '-150px' }}>
+                    <Button
+                        variant="outline-secondary"
+                        size="sm"
+                        onClick={handleClear}
+                        className="d-flex align-items-center gap-2 rounded-xl px-4 py-2.5 transition-all border-0 fw-semibold"
+                        style={{
+                            background: theme === 'light' ? 'rgba(99, 102, 241, 0.05)' : 'rgba(30, 41, 59, 0.6)',
+                            color: 'var(--text-main)',
+                            backdropFilter: 'blur(10px)',
+                            border: '1px solid var(--border-color)'
+                        }}
+                    >
+                        <Trash2 size={16} strokeWidth={2} />
+                        <span>Clear Session</span>
                     </Button>
-                    <Button variant="primary" size="sm" onClick={handleNewChat} className="d-flex align-items-center gap-2 rounded-xl px-4 py-2 fw-semibold shadow-lg shadow-primary/20">
-                        <Plus size={16} strokeWidth={2.5} /> New Inquiry
+                    <Button
+                        variant={theme === 'light' ? 'outline-primary' : 'primary'}
+                        size="sm"
+                        onClick={handleNewChat}
+                        className="rounded-xl px-4 py-2.5 d-flex align-items-center gap-2 fw-bold shadow-lg shadow-primary/20 transition-all hover-translate-y-1"
+                        style={{
+                            background: theme === 'light' ? 'rgba(99, 102, 241, 0.1)' : undefined,
+                            borderColor: theme === 'light' ? 'var(--primary)' : 'transparent',
+                            color: theme === 'light' ? 'var(--primary)' : '#FFFFFF'
+                        }}
+                    >
+                        <Plus size={18} strokeWidth={2.5} />
+                        New Inquiry
                     </Button>
                 </div>
-            </header>
+            </motion.header>
 
             {/* Chat Area */}
             <main className="flex-grow-1 overflow-auto p-4 p-md-5 d-flex flex-column gap-5 scroll-smooth custom-scrollbar">
                 {messages.length === 0 && (
-                    <div className="my-auto text-center fade-in max-w-2xl mx-auto">
-                        <div className="p-5 rounded-circle d-inline-flex mb-5 border shadow-2xl" style={{ background: 'var(--bg-soft)', borderColor: 'var(--border-color)' }}>
-                            <Bot size={64} className="text-primary" strokeWidth={1.5} />
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, ease: "easeOut" }}
+                        className="my-auto text-center fade-in max-w-3xl mx-auto px-4"
+                    >
+                        <div className="position-relative d-inline-block mb-5">
+                            <motion.div
+                                animate={{
+                                    scale: [1, 1.05, 1],
+                                    rotate: [0, 5, -5, 0]
+                                }}
+                                transition={{
+                                    duration: 4,
+                                    repeat: Infinity,
+                                    ease: "easeInOut"
+                                }}
+                                className="p-6 rounded-circle d-inline-flex position-relative"
+                                style={{
+                                    background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+                                    boxShadow: theme === 'light'
+                                        ? '0 10px 40px rgba(99, 102, 241, 0.2)'
+                                        : '0 20px 60px rgba(99, 102, 241, 0.5), 0 0 80px rgba(139, 92, 246, 0.3)'
+                                }}
+                            >
+                                <Scale size={72} className="text-white" strokeWidth={1.8} />
+                                <motion.div
+                                    className="position-absolute rounded-circle"
+                                    initial={{ scale: 1, opacity: 0.4 }}
+                                    animate={{ scale: 1.6, opacity: 0 }}
+                                    transition={{ repeat: Infinity, duration: 2, ease: "easeOut" }}
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        border: `3px solid ${theme === 'light' ? 'rgba(99, 102, 241, 0.15)' : '#6366F1'}`,
+                                        top: 0,
+                                        left: 0
+                                    }}
+                                />
+                            </motion.div>
                         </div>
-                        <h1 className="display-6 fw-bold mb-3 tracking-tighter" style={{ color: 'var(--text-contrast)' }}>Accelerate Legal Research</h1>
-                        <p className="h5 fw-medium mb-5 px-3 opacity-80" style={{ lineHeight: '1.6', color: 'var(--text-secondary)' }}>
-                            Advanced neural search across 5M+ judicial records. Ask about statutes, case law parallels, or procedural protocols.
+
+                        <h1 className="display-5 fw-bold mb-4 tracking-tighter position-relative d-inline-block">
+                            <span style={{
+                                color: theme === 'light' ? 'var(--text-contrast)' : 'transparent',
+                                background: theme === 'light'
+                                    ? 'none'
+                                    : 'linear-gradient(135deg, #F1F5F9 0%, #CBD5E1 100%)',
+                                WebkitBackgroundClip: theme === 'light' ? 'none' : 'text',
+                                WebkitTextFillColor: theme === 'light' ? 'var(--text-contrast)' : 'transparent',
+                                backgroundClip: theme === 'light' ? 'none' : 'text'
+                            }}>
+                                Legal Research Intelligence
+                            </span>
+                        </h1>
+
+                        <p className="h5 fw-medium mb-5 px-4" style={{
+                            lineHeight: '1.7',
+                            color: 'var(--text-secondary)',
+                            maxWidth: '600px',
+                            margin: '0 auto 2rem'
+                        }}>
+                            Advanced neural search across <span className="text-primary fw-bold">10,000+</span> judicial records.
+                            Ask about statutes, case law, or procedural protocols for instant insights.
                         </p>
-                        <div className="d-flex flex-wrap justify-content-center gap-3 mt-4">
+
+                        <div className="d-flex flex-wrap justify-content-center gap-3 mb-5">
                             {[
-                                { text: "SC Judgments on Adverse Possession", icon: <Scale size={14} /> },
-                                { text: "Analyze PMLA Section 45 Conditions", icon: <Shield size={14} /> },
-                                { text: "Procedures for 482 Quashing", icon: <Gavel size={14} /> }
-                            ].map((prompt, i) => (
-                                <Button
+                                { label: 'Supreme Court', icon: <Scale size={14} />, color: 'var(--primary)' },
+                                { label: 'High Courts', icon: <Gavel size={14} />, color: 'var(--primary)' },
+                                { label: 'Acts & Statutes', icon: <BookOpen size={14} />, color: 'var(--primary)' },
+                                { label: 'Guardrails Active', icon: <ShieldCheck size={14} />, color: 'var(--primary)' }
+                            ].map((item, i) => (
+                                <motion.div
                                     key={i}
-                                    variant="outline-secondary"
-                                    size="sm"
-                                    className="rounded-2xl px-4 py-3 transition-all fw-medium d-flex align-items-center gap-2"
-                                    style={{ background: 'var(--bg-soft)', borderColor: 'var(--border-color)', color: 'var(--text-main)' }}
-                                    onClick={() => setInput(prompt.text)}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.1 * (i + 1), duration: 0.4 }}
                                 >
-                                    {prompt.icon}
-                                    {prompt.text}
-                                </Button>
+                                    <Badge
+                                        className="px-4 py-2.5 fw-semibold rounded-pill d-flex align-items-center gap-2 border"
+                                        style={{
+                                            background: 'var(--pill-bg)',
+                                            color: 'var(--text-main)',
+                                            fontSize: '12px',
+                                            letterSpacing: '0.3px',
+                                            borderColor: 'var(--border-color)',
+                                            backdropFilter: 'blur(4px)'
+                                        }}
+                                    >
+                                        <span style={{ color: item.color }}>{item.icon}</span>
+                                        {item.label}
+                                    </Badge>
+                                </motion.div>
                             ))}
                         </div>
-                    </div>
+
+                        <div className="mt-5">
+                            <p className="small fw-bold text-uppercase tracking-widest mb-4" style={{
+                                color: 'var(--text-secondary)',
+                                fontSize: '11px',
+                                letterSpacing: '2px'
+                            }}>
+                                Popular Queries
+                            </p>
+                            <div className="d-flex flex-wrap justify-content-center gap-3">
+                                {[
+                                    { text: "SC Judgments on Adverse Possession", icon: <Scale size={16} /> },
+                                    { text: "Analyze PMLA Section 45 Conditions", icon: <Shield size={16} /> },
+                                    { text: "Procedures for 482 Quashing", icon: <Gavel size={16} /> }
+                                ].map((prompt, i) => (
+                                    <motion.div
+                                        key={i}
+                                        initial={{ opacity: 0, scale: 0.95 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        transition={{ delay: 0.2 + (i * 0.1), duration: 0.4 }}
+                                        whileHover={{ scale: 1.03 }}
+                                        whileTap={{ scale: 0.98 }}
+                                    >
+                                        <Button
+                                            variant="outline-secondary"
+                                            className="rounded-2xl px-5 py-3.5 transition-all fw-semibold d-flex align-items-center gap-3 shadow-sm"
+                                            style={{
+                                                background: 'var(--bg-card)',
+                                                color: 'var(--text-main)',
+                                                border: '1px solid var(--border-color)',
+                                                fontSize: '13px'
+                                            }}
+                                            onClick={() => setInput(prompt.text)}
+                                        >
+                                            <div className="p-2 rounded-lg" style={{ background: 'var(--accent-bg)', color: 'var(--primary)' }}>
+                                                {prompt.icon}
+                                            </div>
+                                            {prompt.text}
+                                        </Button>
+                                    </motion.div>
+                                ))}
+                            </div>
+                        </div>
+                    </motion.div>
                 )}
 
                 <AnimatePresence initial={false}>
@@ -243,15 +463,13 @@ const ChatAssistantPage: React.FC = () => {
                         >
                             <div
                                 className={cn(
-                                    "p-4.5 rounded-2xl shadow-2xl position-relative",
+                                    "p-4.5 rounded-2xl position-relative",
                                     msg.role === 'user'
                                         ? "text-white max-w-3xl rounded-tr-none"
                                         : "max-w-4xl rounded-tl-none"
                                 )}
                                 style={{
-                                    background: msg.role === 'user' ? '#6366F1' : 'rgba(255, 255, 255, 0.05)',
-                                    color: msg.role === 'user' ? '#FFFFFF' : '#F1F5F9',
-                                    border: msg.role === 'assistant' ? '1px solid rgba(255,255,255,0.1)' : 'none'
+                                    color: 'var(--text-main)'
                                 }}
                             >
                                 <div className={cn(
@@ -280,7 +498,7 @@ const ChatAssistantPage: React.FC = () => {
                                                     key={aidx}
                                                     bg={isError ? "danger" : isSuccess ? "success" : isWarning ? "warning" : "secondary"}
                                                     className="d-flex align-items-center gap-1.5 rounded-pill fw-semibold px-2.5 py-1.5 bg-opacity-10 border shadow-sm"
-                                                    style={{ fontSize: '11px', borderColor: 'var(--border-color)', color: 'var(--text-main)' }}
+                                                    style={{ fontSize: '11px', borderColor: 'var(--border-color)', color: 'var(--text-main)', background: 'var(--accent-bg)' }}
                                                 >
                                                     {isError ? <AlertTriangle size={12} strokeWidth={2.5} /> : isSuccess ? <ShieldCheck size={12} strokeWidth={2.5} /> : <Shield size={12} strokeWidth={2.5} />}
                                                     {action.toUpperCase()}
@@ -291,11 +509,10 @@ const ChatAssistantPage: React.FC = () => {
                                 )}
                             </div>
 
-                            {/* Sources Section - Refined layout */}
                             {msg.role === 'assistant' && ((msg.sources && msg.sources.length > 0) || (msg.citations && msg.citations.length > 0)) && (
                                 <div className="mt-4 ms-2 w-100 ps-4 border-start" style={{ maxWidth: '90%', borderColor: 'var(--border-color)' }}>
                                     <div className="d-flex align-items-center gap-2 mb-3 small fw-bold text-uppercase tracking-widest" style={{ color: 'var(--text-secondary)' }}>
-                                        <div className="bg-primary bg-opacity-10 p-1.5 rounded-lg border border-primary border-opacity-20 d-flex align-items-center justify-content-center">
+                                        <div className="p-1.5 rounded-lg border d-flex align-items-center justify-content-center" style={{ background: 'var(--accent-bg)', borderColor: 'var(--border-color)' }}>
                                             <BookOpen size={14} className="text-primary" />
                                         </div>
                                         Cognitive Grounding: {msg.sources?.length || msg.citations?.length} Primary References
@@ -334,7 +551,6 @@ const ChatAssistantPage: React.FC = () => {
                 <div ref={messagesEndRef} className="pb-5" />
             </main>
 
-            {/* Input Area - Integrated Glassmorphism */}
             <footer className="p-4 p-md-5 pt-0 mt-auto position-sticky bottom-0 z-50">
                 <div className="max-w-5xl mx-auto position-relative">
                     <div className="glass rounded-2xl p-2.5 d-flex align-items-end gap-3 shadow-3xl border transition-all" style={{ borderColor: 'var(--border-color)' }}>
@@ -366,11 +582,6 @@ const ChatAssistantPage: React.FC = () => {
                         >
                             {isLoading ? <Spinner animation="border" size="sm" /> : <Send size={22} strokeWidth={2.5} />}
                         </Button>
-                    </div>
-                    <div className="d-flex justify-content-center mt-3">
-                        <p className="small mb-0 opacity-40 px-2 text-center fw-medium letter-spacing-1" style={{ color: 'var(--text-secondary)' }}>
-                            Llama 3.3 Versatile Neural Bridge • DeepMind Optimized • End-to-End Encrypted
-                        </p>
                     </div>
                 </div>
             </footer>

@@ -5,23 +5,46 @@ type Theme = 'dark' | 'light' | 'custom';
 interface ThemeContextType {
     theme: Theme;
     setTheme: (theme: Theme) => void;
+    customColor: string;
+    setCustomColor: (color: string) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [theme, setTheme] = useState<Theme>(() => {
-        const saved = localStorage.getItem('theme');
-        return (saved as Theme) || 'dark';
+    const [theme, setTheme] = useState<Theme>('custom');
+
+    const [customColor, setCustomColor] = useState(() => {
+        return localStorage.getItem('customColor') || '#10b981'; // Default Forest Green
     });
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('theme', theme);
-    }, [theme]);
+
+        if (theme === 'custom') {
+            document.documentElement.style.setProperty('--primary', customColor);
+            document.documentElement.style.setProperty('--primary-hover', customColor + 'dd');
+            document.documentElement.style.setProperty('--accent-bg', customColor + '1f');
+            document.documentElement.style.setProperty('--border-color', customColor + '26');
+            document.documentElement.style.setProperty('--pill-bg', customColor + '0d');
+            document.documentElement.style.setProperty('--text-accent', customColor);
+            document.documentElement.style.setProperty('--glow-color', customColor + '66');
+            localStorage.setItem('customColor', customColor);
+        } else {
+            // Reset styles when not on custom theme to let CSS take over
+            document.documentElement.style.removeProperty('--primary');
+            document.documentElement.style.removeProperty('--primary-hover');
+            document.documentElement.style.removeProperty('--accent-bg');
+            document.documentElement.style.removeProperty('--border-color');
+            document.documentElement.style.removeProperty('--pill-bg');
+            document.documentElement.style.removeProperty('--text-accent');
+            document.documentElement.style.removeProperty('--glow-color');
+        }
+    }, [theme, customColor]);
 
     return (
-        <ThemeContext.Provider value={{ theme, setTheme }}>
+        <ThemeContext.Provider value={{ theme, setTheme, customColor, setCustomColor }}>
             {children}
         </ThemeContext.Provider>
     );

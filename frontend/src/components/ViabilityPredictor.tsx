@@ -10,10 +10,12 @@ import {
 import { viabilityAPI } from '../api';
 import { PredictionResult } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme } from '../context/ThemeContext';
 
 const ViabilityPredictor = () => {
     const [facts, setFacts] = useState('');
     const [loading, setLoading] = useState(false);
+    const { theme } = useTheme();
     const [result, setResult] = useState<PredictionResult | null>(null);
 
     const handlePredict = async () => {
@@ -33,13 +35,6 @@ const ViabilityPredictor = () => {
         if (score >= 70) return '#10b981';
         if (score >= 40) return '#f59e0b';
         return '#ef4444';
-    };
-
-    const getVariant = (sentiment: string) => {
-        const lower = sentiment.toLowerCase();
-        if (lower.includes('allowed') || lower.includes('acquitted')) return 'success';
-        if (lower.includes('dismissed') || lower.includes('convicted')) return 'danger';
-        return 'warning';
     };
 
     return (
@@ -73,8 +68,13 @@ const ViabilityPredictor = () => {
                                         value={facts}
                                         onChange={(e) => setFacts(e.target.value)}
                                         placeholder="Detailed case narrative including key legal points..."
-                                        className="bg-dark bg-opacity-40 rounded-xl p-3 shadow-none focus-border-primary transition-all font-inter"
-                                        style={{ lineHeight: '1.6', color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                                        className="rounded-xl p-3 shadow-none focus-border-primary transition-all font-inter"
+                                        style={{
+                                            lineHeight: '1.6',
+                                            color: 'var(--text-main)',
+                                            borderColor: 'var(--border-color)',
+                                            background: theme === 'light' ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.2)'
+                                        }}
                                     />
                                 </Form.Group>
 
@@ -200,7 +200,11 @@ const ViabilityPredictor = () => {
                                     <Col md={12}>
                                         <div className="d-flex align-items-center gap-3 mb-4">
                                             <h5 className="fw-bold mb-0" style={{ color: 'var(--text-contrast)' }}>Top Relevant Precedents</h5>
-                                            <Badge className="bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20 px-3 py-2 rounded-pill fw-bold">
+                                            <Badge className="px-3 py-2 rounded-pill fw-bold border" style={{
+                                                background: 'var(--pill-bg)',
+                                                color: 'var(--primary)',
+                                                borderColor: 'var(--border-color)'
+                                            }}>
                                                 {result.top_precedents.length} MATCHES
                                             </Badge>
                                         </div>
@@ -217,7 +221,12 @@ const ViabilityPredictor = () => {
                                                                     <span>Match Score: {(caseMatch.score * 100).toFixed(0)}%</span>
                                                                 </div>
                                                             </div>
-                                                            <Badge bg={getVariant(caseMatch.outcome)} className="bg-opacity-10 text-uppercase px-3 py-2 rounded-pill border fw-bold" style={{ fontSize: '0.65rem', borderColor: 'var(--border-color)', color: 'var(--text-main)' }}>
+                                                            <Badge className="text-uppercase px-3 py-2 rounded-pill border fw-bold" style={{
+                                                                fontSize: '0.65rem',
+                                                                borderColor: 'var(--border-color)',
+                                                                color: 'var(--text-contrast)',
+                                                                background: 'var(--pill-bg)'
+                                                            }}>
                                                                 {caseMatch.outcome}
                                                             </Badge>
                                                         </div>

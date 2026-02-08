@@ -23,6 +23,7 @@ import {
 import { runArgumentMiner } from "../api";
 import { ArgumentMinerResponse } from "../types";
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme } from '../context/ThemeContext';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -36,6 +37,7 @@ const ArgumentMiner: React.FC = () => {
   const [mode, setMode] = useState<"case" | "facts">("facts");
   const [result, setResult] = useState<ArgumentMinerResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const { theme } = useTheme();
   const [error, setError] = useState<string | null>(null);
 
   const handleAnalyze = async () => {
@@ -72,8 +74,11 @@ const ArgumentMiner: React.FC = () => {
     <Container fluid className="p-4 min-vh-100 font-inter" style={{ background: 'transparent' }}>
       <header className="mb-5 fade-in">
         <div className="d-flex align-items-center gap-3 mb-2">
-          <div className="bg-primary bg-opacity-10 p-3 rounded-xl border border-primary border-opacity-20 d-flex align-items-center justify-content-center">
-            <Zap size={32} className="text-primary" />
+          <div className="position-relative">
+            <div className="bg-primary bg-opacity-10 p-3 rounded-xl border border-primary border-opacity-20 d-flex align-items-center justify-content-center position-relative z-10">
+              <Zap size={32} className="text-primary" />
+            </div>
+            <div className="position-absolute w-100 h-100 top-0 start-0 opacity-40" style={{ background: 'radial-gradient(circle, var(--primary) 0%, transparent 70%)', filter: 'blur(12px)', zIndex: 0 }} />
           </div>
           <div>
             <h2 className="fw-bold mb-0 tracking-tight" style={{ color: 'var(--text-contrast)' }}>Legal Argument Miner</h2>
@@ -131,8 +136,13 @@ const ArgumentMiner: React.FC = () => {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={mode === 'case' ? "E.g., 2024-SC-1234" : "Detail the legal scenario or enter facts for argument extraction..."}
-                  className="bg-dark bg-opacity-40 rounded-xl p-3.5 shadow-none resize-none focus-border-primary transition-all font-inter"
-                  style={{ lineHeight: '1.6', color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                  className="rounded-xl p-3.5 shadow-none resize-none focus-border-primary transition-all font-inter"
+                  style={{
+                    lineHeight: '1.6',
+                    color: 'var(--text-main)',
+                    borderColor: 'var(--border-color)',
+                    background: theme === 'light' ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.2)'
+                  }}
                 />
               </Form.Group>
 
@@ -189,15 +199,26 @@ const ArgumentMiner: React.FC = () => {
                 <Row className="g-4">
                   <Col md={6}>
                     <Card className="glass h-100 rounded-2xl overflow-hidden shadow-xl" style={{ borderColor: 'var(--border-color)' }}>
-                      <div className="bg-primary bg-opacity-10 px-4 py-3.5 d-flex align-items-center gap-2 border-bottom border-primary border-opacity-5">
-                        <ShieldCheck size={20} className="text-primary" strokeWidth={2} />
-                        <h6 className="mb-0 fw-bold text-primary text-uppercase tracking-wider" style={{ fontSize: '0.8rem' }}>Prosecution Strategy</h6>
+                      <div className="bg-primary bg-opacity-10 px-4 py-3.5 d-flex align-items-center gap-2 border-bottom border-primary border-opacity-5 position-relative">
+                        <div className="position-relative z-10 d-flex align-items-center gap-2">
+                          <ShieldCheck size={20} className="text-primary" strokeWidth={2} />
+                          <h6 className="mb-0 fw-bold text-primary text-uppercase tracking-wider" style={{ fontSize: '0.8rem' }}>Prosecution Strategy</h6>
+                        </div>
+                        <div className="position-absolute w-100 h-100 top-0 start-0 opacity-10" style={{ background: 'radial-gradient(circle at 10% 50%, var(--primary) 0%, transparent 80%)' }} />
                       </div>
                       <Card.Body className="p-4">
                         <ul className="list-unstyled mb-0 d-flex flex-column gap-4">
                           {result.prosecution_arguments.map((arg, i) => (
                             <li key={i} className="d-flex gap-3 small align-items-start">
-                              <span className="bg-primary bg-opacity-10 text-primary fw-bold rounded-lg d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '28px', height: '28px', fontSize: '11px' }}>
+                              <span className="fw-bold rounded-lg d-flex align-items-center justify-content-center flex-shrink-0"
+                                style={{
+                                  width: '28px',
+                                  height: '28px',
+                                  fontSize: '11px',
+                                  background: 'var(--pill-bg)',
+                                  color: 'var(--primary)',
+                                  border: '1px solid var(--border-color)'
+                                }}>
                                 0{i + 1}
                               </span>
                               <span className="fw-medium mt-1 l-height-relaxed" style={{ lineHeight: '1.6', color: 'var(--text-main)' }}>{arg}</span>
@@ -209,15 +230,26 @@ const ArgumentMiner: React.FC = () => {
                   </Col>
                   <Col md={6}>
                     <Card className="glass h-100 rounded-2xl overflow-hidden shadow-xl" style={{ borderColor: 'var(--border-color)' }}>
-                      <div className="bg-danger bg-opacity-10 px-4 py-3.5 d-flex align-items-center gap-2 border-bottom border-danger border-opacity-5">
-                        <ShieldAlert size={20} className="text-danger" strokeWidth={2} />
-                        <h6 className="mb-0 fw-bold text-danger text-uppercase tracking-wider" style={{ fontSize: '0.8rem' }}>Defense Strategy</h6>
+                      <div className="bg-danger bg-opacity-10 px-4 py-3.5 d-flex align-items-center gap-2 border-bottom border-danger border-opacity-5 position-relative">
+                        <div className="position-relative z-10 d-flex align-items-center gap-2">
+                          <ShieldAlert size={20} className="text-danger" strokeWidth={2} />
+                          <h6 className="mb-0 fw-bold text-danger text-uppercase tracking-wider" style={{ fontSize: '0.8rem' }}>Defense Strategy</h6>
+                        </div>
+                        <div className="position-absolute w-100 h-100 top-0 start-0 opacity-10" style={{ background: 'radial-gradient(circle at 10% 50%, #ef4444 0%, transparent 80%)' }} />
                       </div>
                       <Card.Body className="p-4">
                         <ul className="list-unstyled mb-0 d-flex flex-column gap-4">
                           {result.defense_arguments.map((arg, i) => (
                             <li key={i} className="d-flex gap-3 small align-items-start">
-                              <span className="bg-danger bg-opacity-10 text-danger fw-bold rounded-lg d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '28px', height: '28px', fontSize: '11px' }}>
+                              <span className="fw-bold rounded-lg d-flex align-items-center justify-content-center flex-shrink-0"
+                                style={{
+                                  width: '28px',
+                                  height: '28px',
+                                  fontSize: '11px',
+                                  background: 'var(--pill-bg)',
+                                  color: '#ef4444',
+                                  border: '1px solid var(--border-color)'
+                                }}>
                                 0{i + 1}
                               </span>
                               <span className="fw-medium mt-1 l-height-relaxed" style={{ lineHeight: '1.6', color: 'var(--text-main)' }}>{arg}</span>
@@ -254,13 +286,13 @@ const ArgumentMiner: React.FC = () => {
                         <ProgressBar
                           now={result.winning_argument.confidence}
                           variant="success"
-                          style={{ height: '8px' }}
-                          className="rounded-pill bg-dark bg-opacity-50"
+                          className="rounded-pill bg-opacity-20"
+                          style={{ background: 'var(--bg-soft)', height: '8px' }}
                         />
                       </div>
                       <div className="d-none d-md-block text-end">
                         <span className="small fw-bold text-uppercase tracking-widest d-block mb-2" style={{ color: 'var(--text-secondary)', fontSize: '10px' }}>Strategy Status</span>
-                        <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-30 px-3 py-2 rounded-pill font-inter fw-bold shadow-sm">
+                        <Badge className="text-success border border-success border-opacity-30 px-3 py-2 rounded-pill font-inter fw-bold shadow-sm" style={{ background: 'var(--pill-bg)' }}>
                           OPTIMIZED FOR COURT
                         </Badge>
                       </div>

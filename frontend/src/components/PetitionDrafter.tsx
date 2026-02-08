@@ -30,6 +30,7 @@ import {
 import { draftingAPI } from '../api';
 import { DraftingResponse, DocumentType } from '../types';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme } from '../context/ThemeContext';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -58,6 +59,7 @@ const PetitionDrafter: React.FC = () => {
     const [documentType, setDocumentType] = useState<DocumentType>('police_complaint');
     const [loading, setLoading] = useState(false);
     const [loadingStage, setLoadingStage] = useState(0);
+    const { theme } = useTheme();
     const [result, setResult] = useState<DraftingResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
@@ -171,10 +173,14 @@ const PetitionDrafter: React.FC = () => {
                                 <Form.Select
                                     value={documentType}
                                     onChange={(e) => setDocumentType(e.target.value as DocumentType)}
-                                    className="bg-dark bg-opacity-40 rounded-xl py-2.5 px-3 shadow-none focus-border-primary transition-all cursor-pointer font-inter"
-                                    style={{ color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                                    className="rounded-xl py-2.5 px-3 shadow-none focus-border-primary transition-all cursor-pointer font-inter"
+                                    style={{
+                                        color: 'var(--text-main)',
+                                        borderColor: 'var(--border-color)',
+                                        background: theme === 'light' ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.2)'
+                                    }}
                                 >
-                                    {DOCUMENT_TYPES.map(t => <option key={t.value} value={t.value} style={{ background: '#0F172A', color: '#fff' }}>{t.label}</option>)}
+                                    {DOCUMENT_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                                 </Form.Select>
                             </Form.Group>
 
@@ -186,12 +192,17 @@ const PetitionDrafter: React.FC = () => {
                                     value={userStory}
                                     onChange={(e) => setUserStory(e.target.value)}
                                     placeholder="Detail the sequence of events chronologically, including names, dates, and specific legal violations observed..."
-                                    className="bg-dark bg-opacity-40 rounded-xl p-3 shadow-none resize-none focus-border-primary transition-all font-inter"
-                                    style={{ lineHeight: '1.6', color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                                    className="rounded-xl p-3 shadow-none resize-none focus-border-primary transition-all font-inter"
+                                    style={{
+                                        lineHeight: '1.6',
+                                        color: 'var(--text-main)',
+                                        borderColor: 'var(--border-color)',
+                                        background: theme === 'light' ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.2)'
+                                    }}
                                 />
                                 <div className="mt-2 d-flex justify-content-between">
-                                    <span className="small fw-bold" style={{ color: '#94A3B8', fontSize: '11px' }}>{userStory.length} characters</span>
-                                    <span className="small fw-bold" style={{ color: '#94A3B8', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ready for Analysis</span>
+                                    <span className="small fw-bold" style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>{userStory.length} characters</span>
+                                    <span className="small fw-bold" style={{ color: 'var(--text-secondary)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Ready for Analysis</span>
                                 </div>
                             </Form.Group>
 
@@ -236,7 +247,7 @@ const PetitionDrafter: React.FC = () => {
                                     className="mt-4 p-3 rounded-xl bg-danger bg-opacity-20 border border-danger border-opacity-30 d-flex align-items-center gap-2 shadow-lg shadow-danger/10"
                                 >
                                     <AlertTriangle size={18} className="text-danger flex-shrink-0" />
-                                    <span className="fw-bold small" style={{ color: '#fff', fontSize: '11px', letterSpacing: '0.3px' }}>Error: {error}</span>
+                                    <span className="fw-bold small" style={{ color: 'var(--text-main)', fontSize: '11px', letterSpacing: '0.3px' }}>Error: {error}</span>
                                 </motion.div>
                             )}
                         </Card.Body>
@@ -278,7 +289,7 @@ const PetitionDrafter: React.FC = () => {
                                                     <p className="small mb-0 fw-medium" style={{ color: 'var(--text-secondary)' }}>Automated validation of statutory pre-conditions.</p>
                                                 </div>
                                             </div>
-                                            <Badge bg={getRiskVariant(result.procedural_analysis.risk_level)} className="bg-opacity-10 px-3 py-2 rounded-pill font-inter fw-semibold" style={{ border: '1px solid var(--border-color)', color: 'var(--text-main)' }}>
+                                            <Badge className="px-3 py-2 rounded-pill font-inter fw-semibold border" style={{ borderColor: 'var(--border-color)', color: 'var(--text-main)', background: 'var(--pill-bg)' }}>
                                                 Risk Index: {result.procedural_analysis.risk_level} ({result.procedural_analysis.score}/100)
                                             </Badge>
                                         </div>
@@ -291,7 +302,7 @@ const PetitionDrafter: React.FC = () => {
                                                         <div className="flex-grow-1">
                                                             <p className="small fw-medium mb-2" style={{ color: 'var(--text-contrast)' }}>{issue}</p>
                                                             {resolvedItems[issue] ? (
-                                                                <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-20 px-3 py-1.5 rounded-pill fw-semibold">
+                                                                <Badge className="text-success border border-success border-opacity-20 px-3 py-1.5 rounded-pill fw-semibold" style={{ background: 'var(--pill-bg)' }}>
                                                                     Requirement Met ✅
                                                                 </Badge>
                                                             ) : (
@@ -313,7 +324,7 @@ const PetitionDrafter: React.FC = () => {
                                                         <div className="flex-grow-1">
                                                             <p className="small fw-medium mb-2" style={{ color: 'var(--text-contrast)' }}>{item}</p>
                                                             {resolvedItems[item] ? (
-                                                                <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-20 px-3 py-1.5 rounded-pill fw-semibold">
+                                                                <Badge className="text-success border border-success border-opacity-20 px-3 py-1.5 rounded-pill fw-semibold" style={{ background: 'var(--pill-bg)' }}>
                                                                     Information Captured ✅
                                                                 </Badge>
                                                             ) : (
@@ -322,8 +333,12 @@ const PetitionDrafter: React.FC = () => {
                                                                         <Form.Control
                                                                             size="sm"
                                                                             placeholder="Enter compliance date..."
-                                                                            className="bg-dark bg-opacity-50 rounded-lg w-auto font-inter"
-                                                                            style={{ color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                                                                            className="rounded-lg w-auto font-inter"
+                                                                            style={{
+                                                                                color: 'var(--text-main)',
+                                                                                borderColor: 'var(--border-color)',
+                                                                                background: theme === 'light' ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.4)'
+                                                                            }}
                                                                             value={fixValues[item] || ''}
                                                                             onChange={(e) => setFixValues(prev => ({ ...prev, [item]: e.target.value }))}
                                                                         />
@@ -354,7 +369,7 @@ const PetitionDrafter: React.FC = () => {
 
                             {/* Generated Draft - Central focus */}
                             <Card className="glass rounded-2xl overflow-hidden shadow-3xl" style={{ borderColor: 'var(--border-color)' }}>
-                                <Card.Header className="bg-dark bg-opacity-40 border-bottom p-4 d-flex justify-content-between align-items-center" style={{ borderColor: 'var(--border-color)' }}>
+                                <Card.Header className="border-bottom p-4 d-flex justify-content-between align-items-center" style={{ borderColor: 'var(--border-color)', background: theme === 'light' ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.2)' }}>
                                     <div className="d-flex align-items-center gap-3">
                                         <div className="bg-primary bg-opacity-10 p-2 rounded-lg">
                                             <FileText size={22} className="text-primary" strokeWidth={2} />
@@ -393,7 +408,7 @@ const PetitionDrafter: React.FC = () => {
                                         onChange={(e) => setEditableDraft(e.target.value)}
                                         className={cn(
                                             "border-0 shadow-none p-5 rounded-0 font-inter transition-all duration-300",
-                                            isEditing ? "bg-dark bg-opacity-80" : "bg-dark bg-opacity-20 text-opacity-90"
+                                            isEditing ? (theme === 'light' ? "bg-white" : "bg-dark bg-opacity-80") : (theme === 'light' ? "bg-white bg-opacity-40" : "bg-dark bg-opacity-20 text-opacity-90")
                                         )}
                                         style={{
                                             lineHeight: '1.9',
@@ -421,7 +436,14 @@ const PetitionDrafter: React.FC = () => {
                                                 <div className="d-flex flex-column gap-3 ps-3 border-start" style={{ borderColor: 'var(--border-color)' }}>
                                                     {result.facts.chronology.map((event, idx) => (
                                                         <div key={idx} className="d-flex gap-3 align-items-start position-relative">
-                                                            <div className="bg-primary bg-opacity-10 rounded-lg d-flex align-items-center justify-content-center flex-shrink-0 text-primary fw-bold" style={{ width: '28px', height: '28px', fontSize: '11px' }}>
+                                                            <div className="rounded-lg d-flex align-items-center justify-content-center flex-shrink-0 text-primary fw-bold"
+                                                                style={{
+                                                                    width: '28px',
+                                                                    height: '28px',
+                                                                    fontSize: '11px',
+                                                                    background: 'var(--accent-bg)',
+                                                                    border: '1px solid var(--border-color)'
+                                                                }}>
                                                                 {idx + 1}
                                                             </div>
                                                             <p className="mb-0 small fw-medium mt-1" style={{ color: 'var(--text-main)' }}>{event}</p>

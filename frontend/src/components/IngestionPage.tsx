@@ -16,20 +16,22 @@ import {
 import { UploadJob, JobStatus } from '../types';
 import { actsAPI, judgmentsAPI } from '../api';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme } from '../context/ThemeContext';
 
 const IngestionPage = () => {
     const [activeTab, setActiveTab] = useState<'acts' | 'judgments'>('judgments');
     const [jobs, setJobs] = useState<UploadJob[]>([]);
     const [isDragging, setIsDragging] = useState(false);
     const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+    const { theme } = useTheme();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Simplified UI Stages
     const ui_stages = [
-        { key: 'queued', label: 'Queued', icon: History, color: '#94a3b8' },
-        { key: 'parsing', label: 'Analyzing', icon: Search, color: '#3b82f6' },
-        { key: 'indexing', label: 'Indexing', icon: Database, color: '#8b5cf6' },
-        { key: 'completed', label: 'Ready', icon: Zap, color: '#10b981' }
+        { key: 'queued', label: 'Queued', icon: History, color: 'var(--primary)' },
+        { key: 'parsing', label: 'Analyzing', icon: Search, color: 'var(--primary)' },
+        { key: 'indexing', label: 'Indexing', icon: Database, color: 'var(--primary)' },
+        { key: 'completed', label: 'Ready', icon: Zap, color: 'var(--primary)' }
     ];
 
     const stages_order: JobStatus[] = ['queued', 'parsing', 'preview_ready', 'indexing', 'completed'];
@@ -89,11 +91,11 @@ const IngestionPage = () => {
 
     const getStageInfo = (status: JobStatus) => {
         const stages = {
-            queued: { label: 'Queued', variant: 'secondary', icon: <History size={14} />, color: '#94a3b8' },
-            parsing: { label: 'Analyzing', variant: 'primary', icon: <Cpu size={14} className="animate-spin" />, color: '#3b82f6' },
-            preview_ready: { label: 'Extracted', variant: 'info', icon: <FileText size={14} />, color: '#06b6d4' },
-            indexing: { label: 'Indexing', variant: 'warning', icon: <Database size={14} className="animate-pulse" />, color: '#f59e0b' },
-            completed: { label: 'Completed', variant: 'success', icon: <CheckCircle size={14} />, color: '#10b981' },
+            queued: { label: 'Queued', variant: 'secondary', icon: <History size={14} />, color: 'var(--text-secondary)' },
+            parsing: { label: 'Analyzing', variant: 'primary', icon: <Cpu size={14} className="animate-spin" />, color: 'var(--primary)' },
+            preview_ready: { label: 'Extracted', variant: 'info', icon: <FileText size={14} />, color: 'var(--primary)' },
+            indexing: { label: 'Indexing', variant: 'warning', icon: <Database size={14} className="animate-pulse" />, color: 'var(--primary)' },
+            completed: { label: 'Completed', variant: 'success', icon: <CheckCircle size={14} />, color: 'var(--primary)' },
             failed: { label: 'Failed', variant: 'danger', icon: <AlertCircle size={14} />, color: '#ef4444' },
         };
         return stages[status] || stages.queued;
@@ -129,11 +131,14 @@ const IngestionPage = () => {
         <Container fluid className="p-4 min-vh-100 d-flex flex-column" style={{ background: 'transparent' }}>
             <header className="mb-5 fade-in">
                 <div className="d-flex align-items-center gap-3 mb-2">
-                    <div className="bg-primary bg-opacity-10 p-3 rounded-4 border border-primary border-opacity-20 d-flex align-items-center justify-content-center">
-                        <CloudUpload size={32} className="text-primary" />
+                    <div className="position-relative">
+                        <div className="p-3 rounded-xl border d-flex align-items-center justify-content-center position-relative z-10" style={{ background: 'var(--accent-bg)', borderColor: 'var(--border-color)' }}>
+                            <CloudUpload size={32} style={{ color: 'var(--primary)' }} />
+                        </div>
+                        <div className="position-absolute w-100 h-100 top-0 start-0 opacity-40" style={{ background: 'radial-gradient(circle, var(--primary) 0%, transparent 70%)', filter: 'blur(12px)', zIndex: 0 }} />
                     </div>
                     <div>
-                        <h2 className="fw-bold mb-0" style={{ color: 'var(--text-contrast)' }}>Cloud Ingestion</h2>
+                        <h2 className="fw-bold mb-0" style={{ color: 'var(--text-accent)' }}>Cloud Ingestion</h2>
                         <p className="mb-0 fw-medium opacity-80" style={{ color: 'var(--text-secondary)' }}>Neural processing pipeline for legal documentation.</p>
                     </div>
                 </div>
@@ -176,24 +181,141 @@ const IngestionPage = () => {
                                         initial={{ opacity: 0, scale: 0.95 }}
                                         animate={{ opacity: 1, scale: 1 }}
                                         exit={{ opacity: 0, scale: 1.05 }}
-                                        className={`upload-zone rounded-3xl d-flex flex-column align-items-center justify-content-center p-5 text-center flex-grow-1 transition-all duration-500 ${isDragging ? 'bg-primary bg-opacity-10 border-primary shadow-2xl shadow-primary/20' : 'hover:bg-opacity-10 hover:border-primary/30'}`}
-                                        style={{ border: '2px dashed', cursor: 'pointer', minHeight: '340px', background: 'var(--bg-dark)', borderColor: 'var(--border-color)' }}
+                                        className={`upload-zone rounded-3xl d-flex flex-column align-items-center justify-content-center p-5 text-center flex-grow-1 transition-all duration-500 position-relative overflow-hidden ${isDragging ? 'shadow-2xl' : ''}`}
+                                        style={{
+                                            border: isDragging ? '2px solid var(--primary)' : '2px dashed var(--border-color)',
+                                            cursor: 'pointer',
+                                            minHeight: '340px',
+                                            background: isDragging
+                                                ? (theme === 'light' ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.05) 100%)' : 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%)')
+                                                : (theme === 'light' ? 'rgba(255, 255, 255, 0.5)' : 'linear-gradient(135deg, rgba(15, 23, 42, 0.6) 0%, rgba(30, 41, 59, 0.4) 100%)'),
+                                            backdropFilter: 'blur(10px)'
+                                        }}
                                         onDrop={handleDrop}
                                         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                                         onDragLeave={() => setIsDragging(false)}
                                         onClick={() => fileInputRef.current?.click()}
                                     >
+                                        {/* Animated Background Effect */}
+                                        {isDragging && (
+                                            <motion.div
+                                                className="position-absolute w-100 h-100"
+                                                initial={{ opacity: 0 }}
+                                                animate={{ opacity: 1 }}
+                                                style={{
+                                                    background: 'radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.2) 0%, transparent 70%)',
+                                                    pointerEvents: 'none'
+                                                }}
+                                            />
+                                        )}
+
+                                        {/* Context-Aware Icon Display */}
                                         <motion.div
-                                            animate={isDragging ? { scale: 1.1, y: -10 } : { scale: 1, y: 0 }}
-                                            className="bg-primary bg-opacity-10 p-5 rounded-circle mb-4 text-primary transition-transform duration-300 shadow-xl"
+                                            animate={isDragging ? { scale: 1.15, y: -15 } : { scale: 1, y: 0 }}
+                                            transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                                            className="position-relative mb-4"
                                         >
-                                            <CloudUpload size={52} strokeWidth={1.5} />
+                                            <div
+                                                className="p-5 rounded-circle d-flex align-items-center justify-content-center position-relative"
+                                                style={{
+                                                    background: activeTab === 'judgments'
+                                                        ? 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)'
+                                                        : 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                                                    boxShadow: activeTab === 'judgments'
+                                                        ? '0 20px 60px rgba(99, 102, 241, 0.4)'
+                                                        : '0 20px 60px rgba(16, 185, 129, 0.4)',
+                                                    width: '120px',
+                                                    height: '120px'
+                                                }}
+                                            >
+                                                {activeTab === 'judgments' ? (
+                                                    <Scale size={56} className="text-white" strokeWidth={1.8} />
+                                                ) : (
+                                                    <FileText size={56} className="text-white" strokeWidth={1.8} />
+                                                )}
+
+                                                {/* Pulsing Ring Effect */}
+                                                {isDragging && (
+                                                    <motion.div
+                                                        className="position-absolute rounded-circle"
+                                                        initial={{ scale: 1, opacity: 0.6 }}
+                                                        animate={{ scale: 1.5, opacity: 0 }}
+                                                        transition={{ repeat: Infinity, duration: 1.5, ease: "easeOut" }}
+                                                        style={{
+                                                            width: '120px',
+                                                            height: '120px',
+                                                            border: `3px solid ${activeTab === 'judgments' ? '#6366F1' : '#10B981'}`
+                                                        }}
+                                                    />
+                                                )}
+                                            </div>
                                         </motion.div>
-                                        <h4 className="fw-bold mb-2" style={{ color: 'var(--text-contrast)' }}>Stream Legal Files</h4>
-                                        <p className="text-secondary small mb-4 max-w-xs mx-auto fw-medium">Drag PDF or DOCX files to begin neural indexing.</p>
-                                        <Button variant="primary" className="rounded-xl px-5 py-2.5 fw-bold shadow-lg shadow-primary/20 transition-all hover:scale-105">
+
+                                        {/* Title & Description */}
+                                        <motion.div
+                                            animate={isDragging ? { y: -5 } : { y: 0 }}
+                                        >
+                                            <h4 className="fw-bold mb-2 tracking-tight" style={{
+                                                color: 'var(--text-contrast)',
+                                                fontSize: '1.4rem'
+                                            }}>
+                                                {activeTab === 'judgments' ? 'Upload Judicial Precedents' : 'Upload Statutory Acts'}
+                                            </h4>
+                                            <p className="small mb-4 mx-auto fw-medium" style={{
+                                                maxWidth: '380px',
+                                                color: 'var(--text-secondary)',
+                                                lineHeight: '1.6'
+                                            }}>
+                                                {activeTab === 'judgments'
+                                                    ? 'Drag court judgments (PDF/DOCX) to begin neural indexing and citation mapping.'
+                                                    : 'Drag statutory acts and legal codes (PDF/DOCX) to extract sections and provisions.'}
+                                            </p>
+                                        </motion.div>
+
+                                        {/* Upload Button */}
+                                        <Button
+                                            variant="primary"
+                                            className="rounded-xl px-6 py-3 fw-bold d-flex align-items-center gap-2 border-0 transition-all"
+                                            style={{
+                                                background: activeTab === 'judgments'
+                                                    ? 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)'
+                                                    : 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                                                boxShadow: activeTab === 'judgments'
+                                                    ? '0 8px 24px rgba(99, 102, 241, 0.35)'
+                                                    : '0 8px 24px rgba(16, 185, 129, 0.35)',
+                                                fontSize: '14px',
+                                                letterSpacing: '0.3px'
+                                            }}
+                                        >
+                                            <CloudUpload size={18} strokeWidth={2.5} />
                                             Browse Files
                                         </Button>
+
+                                        {/* Format Info */}
+                                        <div className="mt-4 d-flex gap-3 align-items-center">
+                                            <Badge
+                                                className="px-3 py-2 fw-semibold rounded-pill border-0"
+                                                style={{
+                                                    background: 'var(--pill-bg)',
+                                                    color: 'var(--text-main)',
+                                                    fontSize: '10px',
+                                                    letterSpacing: '0.5px'
+                                                }}
+                                            >
+                                                PDF
+                                            </Badge>
+                                            <Badge
+                                                className="px-3 py-2 fw-semibold rounded-pill border-0"
+                                                style={{
+                                                    background: 'var(--pill-bg)',
+                                                    color: 'var(--text-main)',
+                                                    fontSize: '10px',
+                                                    letterSpacing: '0.5px'
+                                                }}
+                                            >
+                                                DOCX
+                                            </Badge>
+                                        </div>
                                     </motion.div>
                                 ) : (
                                     <motion.div
@@ -235,8 +357,8 @@ const IngestionPage = () => {
                                         {/* Content Preview / Summary */}
                                         <div className="p-4 flex-grow-1 overflow-auto custom-scrollbar">
                                             <div className="mb-4">
-                                                <span className="small fw-bold text-uppercase tracking-widest mb-2 d-block" style={{ color: '#94A3B8', fontSize: '10px' }}>Neural Summary</span>
-                                                <div className="p-3.5 rounded-2xl bg-dark bg-opacity-20 border border-white border-opacity-5 mb-3" style={{ lineHeight: '1.7', color: '#E2E8F0', fontStyle: 'italic', fontSize: '0.95rem' }}>
+                                                <span className="small fw-bold text-uppercase tracking-widest mb-2 d-block" style={{ color: 'var(--text-secondary)', fontSize: '10px' }}>Neural Summary</span>
+                                                <div className="p-3.5 rounded-2xl border mb-3" style={{ lineHeight: '1.7', color: 'var(--text-main)', fontStyle: 'italic', fontSize: '0.95rem', background: 'var(--pill-bg)', borderColor: 'var(--border-color)' }}>
                                                     {HighlightLegalText(activeJob.summary?.abstract || `Extracted segments from ${activeJob.filename}. The neural engine is currently mapping Section protocols and statutory dependencies for research retrieval.`)}
                                                 </div>
                                             </div>
@@ -248,8 +370,8 @@ const IngestionPage = () => {
                                                     { label: 'File Type', value: activeJob.filename.split('.').pop()?.toUpperCase() }
                                                 ].map((meta, i) => (
                                                     <div key={i} className="d-flex justify-content-between align-items-center border-bottom border-white border-opacity-5 pb-2">
-                                                        <span className="small fw-semibold" style={{ color: '#94A3B8' }}>{meta.label}</span>
-                                                        <span className="small fw-bold text-white opacity-80">{meta.value}</span>
+                                                        <span className="small fw-semibold" style={{ color: 'var(--text-secondary)' }}>{meta.label}</span>
+                                                        <span className="small fw-bold" style={{ color: 'var(--text-contrast)', opacity: 0.8 }}>{meta.value}</span>
                                                     </div>
                                                 ))}
                                             </div>
@@ -286,7 +408,7 @@ const IngestionPage = () => {
                                 <Activity size={22} className="text-primary" />
                                 Processing Pipeline
                             </h5>
-                            <Badge className="bg-opacity-40 px-3.5 py-2 rounded-pill fw-bold tracking-wider" style={{ fontSize: '10px', background: 'var(--bg-soft)', color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }}>
+                            <Badge className="px-3.5 py-2 rounded-pill fw-bold tracking-wider border" style={{ fontSize: '10px', background: 'var(--pill-bg)', color: 'var(--text-secondary)', borderColor: 'var(--border-color)' }}>
                                 {jobs.length} ACTIVE THREADS
                             </Badge>
                         </div>
@@ -303,7 +425,7 @@ const IngestionPage = () => {
                                 >
                                     {/* Header */}
                                     <div className="text-center mb-3">
-                                        <div className="d-inline-flex align-items-center justify-content-center mb-3 p-4 rounded-circle" style={{ background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', boxShadow: '0 8px 32px rgba(99, 102, 241, 0.3)' }}>
+                                        <div className="d-inline-flex align-items-center justify-content-center mb-3 p-4 rounded-circle" style={{ background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)', boxShadow: theme === 'light' ? '0 8px 32px rgba(99, 102, 241, 0.15)' : '0 8px 32px rgba(99, 102, 241, 0.3)' }}>
                                             <Scale size={40} className="text-white" strokeWidth={2} />
                                         </div>
                                         <h4 className="fw-bold mb-2" style={{ color: 'var(--text-contrast)' }}>Legal Intelligence Hub</h4>
@@ -313,7 +435,10 @@ const IngestionPage = () => {
                                     {/* Key Indian Legal Codes */}
                                     <Row className="g-3">
                                         <Col md={6}>
-                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{ background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%)', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
+                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{
+                                                background: 'var(--pill-bg)',
+                                                border: '1px solid var(--border-color)'
+                                            }}>
                                                 <div className="d-flex align-items-start gap-3">
                                                     <div className="bg-primary bg-opacity-10 p-2 rounded-lg flex-shrink-0">
                                                         <Scale size={24} className="text-primary" strokeWidth={2} />
@@ -326,7 +451,10 @@ const IngestionPage = () => {
                                             </div>
                                         </Col>
                                         <Col md={6}>
-                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{ background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%)', border: '1px solid rgba(139, 92, 246, 0.2)' }}>
+                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{
+                                                background: 'var(--pill-bg)',
+                                                border: '1px solid var(--border-color)'
+                                            }}>
                                                 <div className="d-flex align-items-start gap-3">
                                                     <div className="p-2 rounded-lg flex-shrink-0" style={{ background: 'rgba(139, 92, 246, 0.1)' }}>
                                                         <FileText size={24} style={{ color: '#8B5CF6' }} strokeWidth={2} />
@@ -339,7 +467,10 @@ const IngestionPage = () => {
                                             </div>
                                         </Col>
                                         <Col md={6}>
-                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%)', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{
+                                                background: 'var(--pill-bg)',
+                                                border: '1px solid var(--border-color)'
+                                            }}>
                                                 <div className="d-flex align-items-start gap-3">
                                                     <div className="bg-success bg-opacity-10 p-2 rounded-lg flex-shrink-0">
                                                         <Database size={24} className="text-success" strokeWidth={2} />
@@ -352,7 +483,10 @@ const IngestionPage = () => {
                                             </div>
                                         </Col>
                                         <Col md={6}>
-                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(251, 146, 60, 0.05) 100%)', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
+                                            <div className="p-4 rounded-2xl transition-all hover:scale-102" style={{
+                                                background: 'var(--pill-bg)',
+                                                border: '1px solid var(--border-color)'
+                                            }}>
                                                 <div className="d-flex align-items-start gap-3">
                                                     <div className="p-2 rounded-lg flex-shrink-0" style={{ background: 'rgba(245, 158, 11, 0.1)' }}>
                                                         <Cpu size={24} style={{ color: '#F59E0B' }} strokeWidth={2} />
@@ -374,7 +508,12 @@ const IngestionPage = () => {
                                         </h6>
                                         <div className="d-flex flex-wrap gap-2">
                                             {['Supreme Court Judgments', 'High Court Orders', 'Indian Penal Code', 'CrPC', 'CPC', 'Evidence Act', 'Contracts Act'].map((type, i) => (
-                                                <Badge key={i} className="px-3 py-2 fw-semibold rounded-pill" style={{ background: 'rgba(99, 102, 241, 0.15)', color: 'var(--text-main)', border: '1px solid rgba(99, 102, 241, 0.25)', fontSize: '11px' }}>
+                                                <Badge key={i} className="px-3 py-2 fw-semibold rounded-pill" style={{
+                                                    background: 'var(--accent-bg)',
+                                                    color: 'var(--text-main)',
+                                                    border: '1px solid var(--border-color)',
+                                                    fontSize: '11px'
+                                                }}>
                                                     {type}
                                                 </Badge>
                                             ))}
@@ -399,11 +538,14 @@ const IngestionPage = () => {
                                             <Card className="glass rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 border-opacity-50" style={{ borderColor: 'var(--border-color)' }}>
                                                 <Card.Body className="p-4">
                                                     <div className="d-flex align-items-center gap-4 mb-4">
-                                                        <div
-                                                            className="p-3 rounded-2xl d-flex align-items-center justify-content-center shadow-lg"
-                                                            style={{ background: `${info.color}15`, color: info.color }}
-                                                        >
-                                                            {info.icon}
+                                                        <div className="position-relative">
+                                                            <div
+                                                                className="p-3 rounded-2xl d-flex align-items-center justify-content-center shadow-lg position-relative z-10"
+                                                                style={{ background: `${info.color}15`, color: info.color, border: `1px solid ${info.color}20` }}
+                                                            >
+                                                                {info.icon}
+                                                            </div>
+                                                            <div className="position-absolute w-100 h-100 top-0 start-0 opacity-30" style={{ background: `radial-gradient(circle, ${info.color} 0%, transparent 70%)`, filter: 'blur(8px)', zIndex: 0 }} />
                                                         </div>
                                                         <div className="flex-grow-1 overflow-hidden">
                                                             <div className="d-flex align-items-center justify-content-between mb-1">
@@ -445,9 +587,9 @@ const IngestionPage = () => {
                                                                             initial={false}
                                                                             animate={{
                                                                                 scale: isCurrent ? 1.2 : 1,
-                                                                                backgroundColor: isCurrent ? stage.color : isPast ? `${stage.color}33` : 'var(--bg-soft)',
+                                                                                backgroundColor: isCurrent ? stage.color : isPast ? `${stage.color}15` : 'var(--bg-soft)',
                                                                                 borderColor: isCurrent || isPast ? stage.color : 'var(--border-color)',
-                                                                                boxShadow: isCurrent ? `0 0 25px ${stage.color}88` : 'none'
+                                                                                boxShadow: isCurrent ? (theme === 'light' ? `0 0 20px ${stage.color}44` : `0 0 25px ${stage.color}88`) : 'none'
                                                                             }}
                                                                             className="rounded-circle d-flex align-items-center justify-content-center transition-all duration-500 border-2"
                                                                             style={{
@@ -481,7 +623,7 @@ const IngestionPage = () => {
                                                                 className="h-100"
                                                                 initial={{ width: 0 }}
                                                                 animate={{ width: `${progress}%` }}
-                                                                style={{ background: `linear-gradient(90deg, transparent, var(--primary))` }}
+                                                                style={{ background: 'var(--primary)' }}
                                                             />
                                                         </div>
                                                     </div>
@@ -493,7 +635,7 @@ const IngestionPage = () => {
                                                             className="mt-4 p-3 bg-danger bg-opacity-5 text-danger small rounded-2xl border border-danger border-opacity-10 d-flex align-items-center gap-2 shadow-inner"
                                                         >
                                                             <AlertCircle size={16} strokeWidth={2.5} />
-                                                            <span className="fw-bold text-uppercase tracking-tight" style={{ fontSize: '11px', color: '#fff' }}>Error: {job.error}</span>
+                                                            <span className="fw-bold text-uppercase tracking-tight" style={{ fontSize: '11px' }}>Error: {job.error}</span>
                                                         </motion.div>
                                                     )}
 
@@ -504,7 +646,7 @@ const IngestionPage = () => {
                                                             className="mt-4 p-3 bg-success bg-opacity-5 text-success small rounded-2xl border border-success border-opacity-10 d-flex align-items-center gap-2 shadow-inner"
                                                         >
                                                             <CheckCircle size={16} strokeWidth={2.5} />
-                                                            <span className="fw-bold text-uppercase tracking-tight" style={{ fontSize: '11px', color: '#fff' }}>Vectorized: {job.summary.total_chunks} sectors mapped.</span>
+                                                            <span className="fw-bold text-uppercase tracking-tight" style={{ fontSize: '11px' }}>Vectorized: {job.summary.total_chunks} sectors mapped.</span>
                                                         </motion.div>
                                                     )}
                                                 </Card.Body>
