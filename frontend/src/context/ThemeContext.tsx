@@ -12,17 +12,30 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [theme, setTheme] = useState<Theme>('custom');
+    const [theme, setTheme] = useState<Theme>(() => {
+        return (localStorage.getItem('theme') as Theme) || 'custom';
+    });
 
     const [customColor, setCustomColor] = useState(() => {
-        return localStorage.getItem('customColor') || '#10b981'; // Default Forest Green
+        return localStorage.getItem('customColor') || '#6366f1'; // Default to static Indigo (Pleasant RGB)
     });
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('theme', theme);
 
-        if (theme === 'custom') {
+        if (theme === 'custom' && customColor === 'spectrum') {
+            document.documentElement.setAttribute('data-dynamic-theme', 'active');
+            // Remove manual property overrides to let CSS animation take over
+            document.documentElement.style.removeProperty('--primary');
+            document.documentElement.style.removeProperty('--primary-hover');
+            document.documentElement.style.removeProperty('--accent-bg');
+            document.documentElement.style.removeProperty('--border-color');
+            document.documentElement.style.removeProperty('--pill-bg');
+            document.documentElement.style.removeProperty('--text-accent');
+            document.documentElement.style.removeProperty('--glow-color');
+        } else if (theme === 'custom') {
+            document.documentElement.removeAttribute('data-dynamic-theme');
             document.documentElement.style.setProperty('--primary', customColor);
             document.documentElement.style.setProperty('--primary-hover', customColor + 'dd');
             document.documentElement.style.setProperty('--accent-bg', customColor + '1f');
@@ -32,6 +45,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             document.documentElement.style.setProperty('--glow-color', customColor + '66');
             localStorage.setItem('customColor', customColor);
         } else {
+            document.documentElement.removeAttribute('data-dynamic-theme');
             // Reset styles when not on custom theme to let CSS take over
             document.documentElement.style.removeProperty('--primary');
             document.documentElement.style.removeProperty('--primary-hover');

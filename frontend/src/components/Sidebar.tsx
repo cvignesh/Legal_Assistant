@@ -72,6 +72,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isCollapsed, 
     const [showPalette, setShowPalette] = React.useState(false);
 
     const customColors = [
+        { name: 'Spectrum', value: 'spectrum', isSpecial: true },
         { name: 'Forest', value: '#10b981' },
         { name: 'Teal', value: '#14b8a6' },
         { name: 'Ocean', value: '#06b6d4' },
@@ -266,7 +267,12 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isCollapsed, 
                             {!isCollapsed && (
                                 <div className="d-flex justify-content-between align-items-center mb-3 px-1">
                                     <span className="small fw-bold text-uppercase tracking-wider" style={{ fontSize: '10px', color: 'white', opacity: 0.4 }}>Custom Palette</span>
-                                    <div className="rounded-circle shadow-sm" style={{ width: '8px', height: '8px', background: customColor, border: '1px solid rgba(255,255,255,0.2)' }} />
+                                    <div className="rounded-circle shadow-sm" style={{
+                                        width: '8px',
+                                        height: '8px',
+                                        background: customColor === 'spectrum' ? 'linear-gradient(45deg, #ff0000, #00ff00, #0000ff)' : customColor,
+                                        border: '1px solid rgba(255,255,255,0.2)'
+                                    }} />
                                 </div>
                             )}
                             <div className={cn(
@@ -284,9 +290,9 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isCollapsed, 
                                         onClick={() => handleColorSelect(c.value)}
                                         className="rounded-lg border-0 p-0 transition-all w-100"
                                         style={{
-                                            backgroundColor: c.value,
+                                            background: c.value === 'spectrum' ? 'linear-gradient(45deg, #f43f5e, #3b82f6, #10b981)' : c.value,
                                             aspectRatio: '1',
-                                            boxShadow: customColor === c.value ? `0 0 12px ${c.value}66` : 'none',
+                                            boxShadow: customColor === c.value ? (c.value === 'spectrum' ? '0 0 12px rgba(255,255,255,0.4)' : `0 0 12px ${c.value}66`) : 'none',
                                             border: customColor === c.value ? '2px solid white' : 'none',
                                             opacity: customColor === c.value ? 1 : 0.8
                                         }}
@@ -327,9 +333,9 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isCollapsed, 
                 }}>
                     <div className={cn("d-flex w-100", isCollapsed ? "flex-column" : "flex-row")}>
                         {[
+                            { id: 'custom', icon: Palette, label: 'Custom' },
                             { id: 'dark', icon: Moon, label: 'Ambience' },
-                            { id: 'light', icon: Sun, label: 'Ivory' },
-                            { id: 'custom', icon: Palette, label: 'Custom' }
+                            { id: 'light', icon: Sun, label: 'Ivory' }
                         ].map((t) => (
                             <button
                                 key={t.id}
@@ -350,7 +356,8 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, isCollapsed, 
                                         setShowPalette(!showPalette);
                                     } else {
                                         setTheme(t.id as any);
-                                        if (t.id === 'custom') setShowPalette(true);
+                                        // Do not auto-open palette on switch
+                                        if (t.id !== 'custom') setShowPalette(false);
                                     }
                                 }}
                                 title={t.label}

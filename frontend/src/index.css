@@ -1,3 +1,9 @@
+@property --primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #6366f1;
+}
+
 :root {
   /* Enhanced Neural Brightness */
   --primary: #6366f1;
@@ -44,27 +50,74 @@
   --glow-color: rgba(79, 70, 229, 0.3);
 }
 
-[data-theme='custom'] {
-  --primary: #10b981;
-  --primary-hover: #059669;
-  --bg-dark: rgba(22, 30, 49, 0.75);
-  /* Highly Translucent */
-  --bg-soft: rgba(22, 30, 49, 0.75);
-  --bg-dark-90: rgba(22, 30, 49, 0.9);
-  --bg-card: rgba(31, 41, 64, 0.4);
-  --text-main: #f8fafc;
-  --text-contrast: #ffffff;
-  --text-secondary: #94a3b8;
-  --border-color: rgba(255, 255, 255, 0.08);
-  --glass-bg: rgba(30, 41, 59, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --accent-bg: rgba(16, 185, 129, 0.15);
-  --pill-bg: rgba(255, 255, 255, 0.08);
-  --text-accent: #34d399;
-  --glow-color: rgba(16, 185, 129, 0.5);
+[data-dynamic-theme="active"] {
+  animation: rgb-flow 12s linear infinite;
 }
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@keyframes rgb-flow {
+  0% {
+    --primary: #6366F1;
+  }
+
+  /* Indigo */
+  20% {
+    --primary: #EC4899;
+  }
+
+  /* Pink */
+  40% {
+    --primary: #F43F5E;
+  }
+
+  /* Rose */
+  60% {
+    --primary: #F59E0B;
+  }
+
+  /* Amber */
+  80% {
+    --primary: #10B981;
+  }
+
+  /* Emerald */
+  100% {
+    --primary: #6366F1;
+  }
+
+  /* back to Indigo */
+}
+
+/* Secondary properties that should follow primary brightness */
+[data-dynamic-theme="active"] {
+  --primary-hover: var(--primary);
+  --accent-bg: color-mix(in srgb, var(--primary) 15%, transparent);
+  --border-color: color-mix(in srgb, var(--primary) 20%, transparent);
+  --pill-bg: color-mix(in srgb, var(--primary) 10%, transparent);
+  --text-accent: var(--primary);
+  --glow-color: color-mix(in srgb, var(--primary) 50%, transparent);
+}
+
+[data-theme='custom'] {
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --bg-dark: #0b0f1a;
+  --bg-soft: rgba(30, 41, 59, 0.7);
+  --bg-dark-90: rgba(11, 15, 26, 0.95);
+  --bg-card: rgba(30, 41, 59, 0.7);
+  --text-main: #f1f5f9;
+  --text-contrast: #ffffff;
+  --text-secondary: #94a3b8;
+  --border-color: rgba(255, 255, 255, 0.1);
+  --glass-bg: rgba(30, 41, 59, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-blur: blur(16px);
+  --accent-bg: rgba(99, 102, 241, 0.15);
+  --pill-bg: rgba(255, 255, 255, 0.08);
+  --text-accent: #f1f5f9;
+  --glow-color: rgba(99, 102, 241, 0.4);
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
 
 * {
   margin: 0;
@@ -76,21 +129,15 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background-color: #0b0f1a;
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
-    radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.1) 0%, transparent 40%),
-    radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 1) 0%, rgba(11, 15, 26, 1) 100%);
+    radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 85% 85%, rgba(244, 63, 94, 0.05) 0%, transparent 40%),
+    radial-gradient(circle at 50% 50%, #0b0f1a 0%, #050810 100%);
   background-attachment: fixed;
-  color: var(--text-main);
+  color: #f1f5f9;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   min-height: 100vh;
-}
-
-p,
-span,
-div {
-  color: inherit;
 }
 
 h1,
@@ -99,8 +146,16 @@ h3,
 h4,
 h5,
 h6 {
-  color: var(--text-accent);
-  letter-spacing: -0.01em;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.citation-highlight {
+  color: #f59e0b;
+  font-weight: 600;
+  border-bottom: 1px dashed rgba(245, 158, 11, 0.3);
 }
 
 #root {

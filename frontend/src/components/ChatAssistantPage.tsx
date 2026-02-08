@@ -43,12 +43,22 @@ interface Message {
 
 const formatMessage = (text: string) => {
     if (!text) return text;
+    // Highlight citations like "Section 117(O)" or "Act of 19XX"
+    const citationRegex = /(\b(?:Section|Act|Article|Art|Order|Rule|Schedule)\b(?:\s+[0-9A-Z\(\)]+)+(?:\s+of\s+the\s+[^.,;]+)?)/g;
     const parts = text.split(/(\*\*[^\*]+\*\*)/g);
+
     return parts.map((part, i) => {
         if (part.startsWith('**') && part.endsWith('**')) {
-            return <strong key={i} style={{ color: 'var(--text-contrast)' }}>{part.slice(2, -2)}</strong>;
+            return <strong key={i} style={{ color: '#FFFFFF' }}>{part.slice(2, -2)}</strong>;
         }
-        return <span key={i}>{part}</span>;
+
+        const subParts = part.split(citationRegex);
+        return subParts.map((subPart, si) => {
+            if (citationRegex.test(subPart)) {
+                return <span key={`${i}-${si}`} className="citation-highlight">{subPart}</span>;
+            }
+            return <span key={`${i}-${si}`}>{subPart}</span>;
+        });
     });
 };
 
@@ -207,13 +217,12 @@ const ChatAssistantPage: React.FC = () => {
                 style={{
                     background: theme === 'light'
                         ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(241, 245, 249, 0.8) 100%)'
-                        : 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%)',
+                        : 'linear-gradient(135deg, #1E293B 0%, #0B0F1A 100%)', // Mesh Gradient Base
                     backdropFilter: 'blur(20px)',
-                    borderBottom: '1px solid var(--border-color)',
-                    boxShadow: theme === 'light'
-                        ? '0 4px 20px rgba(99, 102, 241, 0.08)'
-                        : '0 4px 24px rgba(99, 102, 241, 0.15)',
-                    paddingRight: '320px'
+                    borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+                    boxShadow: '0 4px 24px rgba(0, 0, 0, 0.4)',
+                    paddingRight: '320px',
+                    paddingLeft: '50px' // Clear sidebar alignment
                 }}
             >
                 {/* Animated Background Shimmer */}
@@ -255,35 +264,47 @@ const ChatAssistantPage: React.FC = () => {
                             }}
                         />
                     </motion.div>
-                    <div>
-                        <h4 className="mb-1 fw-bold tracking-tight" style={{ color: 'var(--text-contrast)' }}>
-                            Chat Assistant
-                        </h4>
-                        <p className="small mb-0 d-flex align-items-center gap-2 fw-medium">
-                            <span className="badge-dot" style={{ backgroundColor: '#10B981', width: '8px', height: '8px', borderRadius: '50%', display: 'inline-block' }}></span>
-                            <span style={{ color: '#10B981', fontSize: '11px', letterSpacing: '0.5px' }} className="fw-bold text-uppercase">
+                    <div className="d-flex flex-column">
+                        <div className="d-flex align-items-center gap-2">
+                            <h3 className="h5 fw-bold mb-0 m-0" style={{ color: '#FFFFFF', letterSpacing: '0.5px' }}>
+                                Jeyabalakrishnan <span className="opacity-50 mx-1">vs.</span> Secretary
+                            </h3>
+                            <div className="rounded-circle" style={{ width: '4px', height: '4px', background: 'rgba(255,255,255,0.3)' }} />
+                            <span className="small fw-bold text-uppercase tracking-widest text-primary" style={{ fontSize: '10px' }}>
                                 Neural Engine Active
                             </span>
-                            <span style={{ color: 'var(--text-secondary)', opacity: 0.4 }}>•</span>
-                            <span>Session {sessionId?.slice(0, 8)}</span>
-                        </p>
+                        </div>
+                        <div className="d-flex align-items-center gap-2 mt-1">
+                            <div className="rounded-circle" style={{ width: '6px', height: '6px', background: '#10b981', boxShadow: '0 0 8px #10b981' }} />
+                            <span className="small opacity-60 fw-medium" style={{ fontSize: '11px' }}>JUDICIAL PROTOCOL OPERATIONAL</span>
+                        </div>
                     </div>
                 </div>
 
                 <div className="d-flex align-items-center gap-3 position-relative" style={{ marginLeft: '-150px' }}>
                     <Button
-                        variant="outline-secondary"
+                        variant="link"
                         size="sm"
                         onClick={handleClear}
-                        className="d-flex align-items-center gap-2 rounded-xl px-4 py-2.5 transition-all border-0 fw-semibold"
+                        className="d-flex align-items-center gap-2 rounded-xl px-4 py-2.5 transition-all fw-bold text-decoration-none border"
                         style={{
-                            background: theme === 'light' ? 'rgba(99, 102, 241, 0.05)' : 'rgba(30, 41, 59, 0.6)',
-                            color: 'var(--text-main)',
-                            backdropFilter: 'blur(10px)',
-                            border: '1px solid var(--border-color)'
+                            background: 'transparent',
+                            color: 'rgba(255,255,255,0.6)',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            transition: 'all 0.3s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.color = '#F43F5E';
+                            e.currentTarget.style.borderColor = 'rgba(244, 63, 94, 0.4)';
+                            e.currentTarget.style.background = 'rgba(244, 63, 94, 0.05)';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.color = 'rgba(255,255,255,0.6)';
+                            e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)';
+                            e.currentTarget.style.background = 'transparent';
                         }}
                     >
-                        <Trash2 size={16} strokeWidth={2} />
+                        <Trash2 size={16} strokeWidth={2.5} />
                         <span>Clear Session</span>
                     </Button>
                     <Button
@@ -465,11 +486,16 @@ const ChatAssistantPage: React.FC = () => {
                                 className={cn(
                                     "p-4.5 rounded-2xl position-relative",
                                     msg.role === 'user'
-                                        ? "text-white max-w-3xl rounded-tr-none"
-                                        : "max-w-4xl rounded-tl-none"
+                                        ? "text-white max-w-3xl rounded-tr-none shadow-2xl"
+                                        : "max-w-4xl rounded-tl-none border shadow-xl"
                                 )}
                                 style={{
-                                    color: 'var(--text-main)'
+                                    background: msg.role === 'user'
+                                        ? 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)' // Indigo to Violet
+                                        : 'rgba(30, 41, 59, 0.6)', // Dark glass
+                                    backdropFilter: msg.role === 'assistant' ? 'blur(12px)' : 'none',
+                                    borderColor: msg.role === 'assistant' ? 'rgba(255, 255, 255, 0.1)' : 'transparent',
+                                    color: '#F1F5F9'
                                 }}
                             >
                                 <div className={cn(
@@ -541,9 +567,9 @@ const ChatAssistantPage: React.FC = () => {
                         animate={{ opacity: 1 }}
                         className="d-flex align-items-center gap-3 ms-2 mb-4"
                     >
-                        <div className="glass p-3.5 rounded-2xl border shadow-lg d-flex align-items-center gap-3" style={{ borderColor: 'var(--border-color)' }}>
-                            <Spinner animation="grow" size="sm" variant="primary" className="shadow-lg shadow-primary/20" />
-                            <span className="small fw-semibold tracking-wide" style={{ color: 'var(--text-secondary)' }}>Orchestrating Knowledge Retrieval...</span>
+                        <div className="glass p-3.5 rounded-2xl border shadow-lg d-flex align-items-center gap-3" style={{ borderColor: 'rgba(255, 255, 255, 0.1)', background: 'rgba(30, 41, 59, 0.4)', backdropFilter: 'blur(12px)' }}>
+                            <Spinner animation="grow" size="sm" variant="primary" />
+                            <span className="small fw-semibold tracking-wide" style={{ color: '#F1F5F9' }}>Orchestrating Knowledge Retrieval...</span>
                         </div>
                     </motion.div>
                 )}
@@ -553,7 +579,7 @@ const ChatAssistantPage: React.FC = () => {
 
             <footer className="p-4 p-md-5 pt-0 mt-auto position-sticky bottom-0 z-50">
                 <div className="max-w-5xl mx-auto position-relative">
-                    <div className="glass rounded-2xl p-2.5 d-flex align-items-end gap-3 shadow-3xl border transition-all" style={{ borderColor: 'var(--border-color)' }}>
+                    <div className="glass rounded-2xl p-2.5 d-flex align-items-end gap-3 shadow-3xl border transition-all active-input-glow" style={{ borderColor: 'rgba(255, 255, 255, 0.1)', background: 'rgba(30, 41, 59, 0.7)', backdropFilter: 'blur(16px)' }}>
                         <div className="flex-grow-1 position-relative">
                             <Form.Control
                                 as="textarea"
