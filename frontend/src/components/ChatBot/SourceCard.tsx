@@ -1,20 +1,20 @@
 import React, { useState } from 'react';
-import { Box, Card, CardContent, Typography, Chip, Tooltip, IconButton, Stack, Button, Collapse, Link } from '@mui/material';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import GavelIcon from '@mui/icons-material/Gavel';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import InfoIcon from '@mui/icons-material/Info';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { Card, Badge, Button, Collapse } from 'react-bootstrap';
+import {
+    Gavel,
+    ChevronDown,
+    ChevronUp,
+    ExternalLink,
+    Copy,
+    CheckCircle
+} from 'lucide-react';
 
-// Interface matching the backend GroupedSource model
 export interface GroupedSource {
     id: string;
     title: string;
     doc_url?: string;
     metadata: any;
-    chunks: any[]; // List of Citations
+    chunks: any[];
 }
 
 interface SourceCardProps {
@@ -26,154 +26,93 @@ const SourceCard: React.FC<SourceCardProps> = ({ source, onCopy }) => {
     const [isExpanded, setIsExpanded] = useState(false);
     const meta = source.metadata || {};
 
-    // Badges
     const court = meta.court_name;
     const outcome = meta.outcome;
     const winningParty = meta.winning_party;
 
-    // Outcome Color Logic
-    let outcomeColor: "default" | "success" | "error" | "warning" = "default";
-    if (outcome?.toLowerCase().includes("allowed") || outcome?.toLowerCase().includes("acquitted")) outcomeColor = "success";
-    else if (outcome?.toLowerCase().includes("dismissed") || outcome?.toLowerCase().includes("convicted")) outcomeColor = "error";
-    else if (outcome?.toLowerCase().includes("disposed")) outcomeColor = "warning";
+    let outcomeVariant = "secondary";
+    if (outcome?.toLowerCase().includes("allowed") || outcome?.toLowerCase().includes("acquitted")) outcomeVariant = "success";
+    else if (outcome?.toLowerCase().includes("dismissed") || outcome?.toLowerCase().includes("convicted")) outcomeVariant = "danger";
+    else if (outcome?.toLowerCase().includes("disposed")) outcomeVariant = "warning";
 
     return (
-        <Card variant="outlined" sx={{
-            mb: 1.5,
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-            '&:hover': { bgcolor: 'grey.50', borderColor: 'primary.light' },
-            transition: 'all 0.2s ease-in-out'
-        }}>
-            <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
-
-                {/* Header Row */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1 }}>
-                        <GavelIcon fontSize="small" color="primary" sx={{ opacity: 0.7 }} />
-                        <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.2 }}>
-                            {source.title}
-                        </Typography>
-                    </Box>
-
-                    {/* Actions */}
-                    <Stack direction="row" spacing={0.5}>
-                        {source.doc_url && (
-                            <Tooltip title="View Original PDF">
-                                <Button
-                                    size="small"
-                                    component={Link}
-                                    href={source.doc_url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    startIcon={<OpenInNewIcon sx={{ fontSize: '0.8rem !important' }} />}
-                                    sx={{
-                                        minWidth: 0,
-                                        px: 1,
-                                        fontSize: '0.75rem',
-                                        textTransform: 'none',
-                                        color: 'primary.main'
-                                    }}
-                                >
-                                    View PDF
-                                </Button>
-                            </Tooltip>
-                        )}
-                    </Stack>
-                </Box>
-
-                {/* Badges Row */}
-                <Stack direction="row" spacing={1} sx={{ mb: 1.5 }} flexWrap="wrap" rowGap={1}>
-                    {court && (
-                        <Chip label={court} size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 20 }} />
+        <Card className="glass rounded-xl shadow-xl transition-all hover:border-primary/20 group h-100 overflow-hidden font-inter" style={{ borderColor: 'var(--border-color)' }}>
+            <Card.Body className="p-4">
+                <div className="d-flex justify-content-between align-items-start mb-4 gap-3">
+                    <div className="d-flex align-items-center gap-3">
+                        <div className="bg-primary bg-opacity-10 p-2 rounded-lg group-hover:bg-opacity-20 transition-all border border-primary border-opacity-10">
+                            <Gavel size={18} className="text-primary" strokeWidth={2} />
+                        </div>
+                        <div className="overflow-hidden">
+                            <h6 className="mb-0 fw-bold text-truncate font-inter" title={source.title} style={{ lineHeight: '1.4', color: 'var(--text-contrast)' }}>
+                                {source.title}
+                            </h6>
+                            <p className="small mb-0 fw-medium opacity-70 text-truncate tracking-tight" style={{ color: 'var(--text-secondary)' }}>
+                                {court || 'Official Records'} • {meta.year_of_judgment || 'N/A'}
+                            </p>
+                        </div>
+                    </div>
+                    {source.doc_url && (
+                        <Button
+                            variant="link"
+                            size="sm"
+                            className="p-2 text-primary hover:text-white transition-all rounded-lg bg-primary bg-opacity-0 hover:bg-opacity-10 d-flex align-items-center gap-2"
+                            onClick={() => window.open(source.doc_url, '_blank')}
+                        >
+                            <span className="fw-bold" style={{ fontSize: '0.75rem' }}>PDF</span>
+                            <ExternalLink size={14} strokeWidth={2.5} />
+                        </Button>
                     )}
+                </div>
+
+                <div className="d-flex flex-wrap gap-2 mb-4">
                     {outcome && outcome !== "Unknown" && (
-                        <Chip
-                            label={outcome}
-                            color={outcomeColor}
-                            size="small"
-                            sx={{ fontSize: '0.7rem', height: 20, fontWeight: 500 }}
-                        />
+                        <Badge bg={outcomeVariant} className="bg-opacity-10 border fw-semibold py-1.5 px-2.5 rounded-pill font-inter" style={{ fontSize: '0.65rem', letterSpacing: '0.05em', borderColor: 'var(--border-color)', color: 'var(--text-main)' }}>
+                            {outcome.toUpperCase()}
+                        </Badge>
                     )}
                     {winningParty && winningParty !== "None" && (
-                        <Chip
-                            icon={<CheckCircleIcon sx={{ fontSize: '0.8rem !important' }} />}
-                            label={`Winner: ${winningParty}`}
-                            color="success"
-                            variant="outlined"
-                            size="small"
-                            sx={{ fontSize: '0.7rem', height: 20 }}
-                        />
+                        <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-5 fw-semibold py-1.5 px-2.5 rounded-pill font-inter d-flex align-items-center gap-1.5" style={{ fontSize: '0.65rem', letterSpacing: '0.05em' }}>
+                            <CheckCircle size={10} strokeWidth={3} /> {winningParty.toUpperCase()}
+                        </Badge>
                     )}
-                    {/* Role Chip if relevant */}
-                    {meta.party_role && meta.party_role !== "None" && (
-                        <Chip
-                            icon={<InfoIcon sx={{ fontSize: '0.8rem !important' }} />}
-                            label={`Role: ${meta.party_role}`}
-                            size="small"
-                            variant="outlined"
-                            sx={{ fontSize: '0.7rem', height: 20 }}
-                        />
-                    )}
-                </Stack>
+                </div>
 
-                {/* Collapsible Excerpts */}
-                <Box>
-                    <Button
-                        size="small"
-                        onClick={() => setIsExpanded(!isExpanded)}
-                        endIcon={isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                        sx={{
-                            textTransform: 'none',
-                            fontSize: '0.8rem',
-                            p: 0,
-                            minWidth: 0,
-                            color: 'text.secondary',
-                            mb: isExpanded ? 1 : 0
-                        }}
-                    >
-                        {isExpanded ? "Hide Excerpts" : `View ${source.chunks.length} Relevant Excerpts`}
-                    </Button>
+                <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0 text-primary d-flex align-items-center gap-2 text-decoration-none fw-bold group-hover:gap-3 transition-all mb-3"
+                    onClick={() => setIsExpanded(!isExpanded)}
+                >
+                    <span style={{ fontSize: '0.8rem' }}>
+                        {isExpanded ? "Hide analytical excerpts" : `Analyze ${source.chunks.length} extracted references`}
+                    </span>
+                    {isExpanded ? <ChevronUp size={14} strokeWidth={2.5} /> : <ChevronDown size={14} strokeWidth={2.5} />}
+                </Button>
 
-                    <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-                        <Stack spacing={1} sx={{ mt: 1 }}>
-                            {source.chunks.map((chunk, idx) => (
-                                <Box key={idx} sx={{
-                                    p: 1,
-                                    bgcolor: 'grey.50',
-                                    borderRadius: 1,
-                                    border: '1px solid',
-                                    borderColor: 'grey.200',
-                                    position: 'relative'
-                                }}>
-                                    {/* Copy Button for Chunk */}
-                                    <Tooltip title="Copy Text">
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => onCopy(chunk.text)}
-                                            sx={{ position: 'absolute', top: 2, right: 2, p: 0.5 }}
-                                        >
-                                            <ContentCopyIcon sx={{ fontSize: '0.9rem' }} />
-                                        </IconButton>
-                                    </Tooltip>
-
-                                    <Typography variant="body2" sx={{ fontSize: '0.85rem', fontStyle: 'italic', pr: 3 }}>
-                                        "{chunk.text.includes("---") ? chunk.text.split("---").pop()?.trim() : chunk.text}"
-                                    </Typography>
-
-                                    {/* Match Score */}
-                                    <Box sx={{ mt: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
-                                        <Typography variant="caption" color="text.secondary">
-                                            Match: {(chunk.score * 100).toFixed(0)}%
-                                        </Typography>
-                                    </Box>
-                                </Box>
-                            ))}
-                        </Stack>
-                    </Collapse>
-                </Box>
-
-            </CardContent>
+                <Collapse in={isExpanded}>
+                    <div className="mt-3 d-flex flex-column gap-3">
+                        {source.chunks.map((chunk, idx) => (
+                            <div key={idx} className="rounded-xl p-3.5 border position-relative group/chunk hover:bg-opacity-50 transition-all shadow-inner" style={{ background: 'var(--bg-dark)', borderColor: 'var(--border-color)' }}>
+                                <Button
+                                    variant="link"
+                                    className="position-absolute top-2 end-2 p-1.5 text-secondary hover:text-primary opacity-0 group-hover/chunk:opacity-100 transition-all rounded-lg"
+                                    onClick={() => onCopy(chunk.text)}
+                                >
+                                    <Copy size={14} strokeWidth={2} />
+                                </Button>
+                                <p className="mb-2 italic-custom" style={{ fontSize: '0.8rem', lineHeight: '1.6', color: 'var(--text-main)' }}>
+                                    "{chunk.text.includes("---") ? chunk.text.split("---").pop()?.trim() : chunk.text}"
+                                </p>
+                                <div className="d-flex align-items-center gap-1.5 fw-bold justify-content-end" style={{ fontSize: '0.65rem', color: 'var(--text-secondary)' }}>
+                                    <span className="opacity-40">Confidence:</span>
+                                    <span className="text-primary">{(chunk.score * 100).toFixed(0)}%</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </Collapse>
+            </Card.Body>
         </Card>
     );
 };

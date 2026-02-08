@@ -1,14 +1,44 @@
-import { useState } from "react";
+import React, { useState } from 'react';
+import {
+  Container,
+  Row,
+  Col,
+  Form,
+  Button,
+  Card,
+  Spinner,
+  ProgressBar,
+  Badge
+} from 'react-bootstrap';
+import {
+  Search,
+  Scale,
+  ShieldCheck,
+  ShieldAlert,
+  Trophy,
+  ExternalLink,
+  Copy,
+  Zap
+} from 'lucide-react';
 import { runArgumentMiner } from "../api";
 import { ArgumentMinerResponse } from "../types";
+import { motion, AnimatePresence } from 'framer-motion';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
-const ArgumentMiner = () => {
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+
+const ArgumentMiner: React.FC = () => {
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<"case" | "facts">("facts");
   const [result, setResult] = useState<ArgumentMinerResponse | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleAnalyze = async () => {
+    if (!input.trim()) return;
     setLoading(true);
     try {
       const payload =
@@ -20,275 +50,236 @@ const ArgumentMiner = () => {
       setResult(data);
     } catch (err) {
       console.error(err);
-      alert("Argument mining failed");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCopy = () => {
-    // If doc_url is available, open it in a new tab
+  const handleAction = () => {
     if (result?.doc_url) {
       window.open(result.doc_url, '_blank');
-    } else {
-      // Fallback: copy summary text
-      const text = `Prosecution: ${result?.prosecution_arguments.length || 0} | Defense: ${result?.defense_arguments.length || 0} | Confidence: ${result?.winning_argument.confidence}%`;
+    } else if (result) {
+      const text = `Prosecution: ${result.prosecution_arguments.length} | Defense: ${result.defense_arguments.length} | Confidence: ${result.winning_argument.confidence}%`;
       navigator.clipboard.writeText(text);
     }
   };
 
   return (
-    <div style={{
-      padding: "40px 20px",
-      maxWidth: "1200px",
-      margin: "0 auto",
-      backgroundColor: "#f5f5f5",
-      minHeight: "100vh"
-    }}>
-      {/* Search Section */}
-      <div style={{
-        backgroundColor: "#ffffff",
-        borderRadius: "12px",
-        padding: "30px",
-        marginBottom: "30px",
-        boxShadow: "0 2px 8px rgba(0,0,0,0.1)"
-      }}>
-        <div style={{ marginBottom: "20px" }}>
-          <select
-            value={mode}
-            onChange={(e) => setMode(e.target.value as any)}
-            style={{
-              padding: "10px 15px",
-              fontSize: "14px",
-              border: "1px solid #ddd",
-              borderRadius: "6px",
-              backgroundColor: "#fff",
-              cursor: "pointer"
-            }}
-          >
-            <option value="facts">Facts Mode</option>
-            <option value="case">Case ID Mode</option>
-          </select>
-        </div>
-
-        <div style={{ display: "flex", gap: "15px", alignItems: "flex-start" }}>
-          <div style={{ position: "relative", flex: 1 }}>
-            <span style={{
-              position: "absolute",
-              left: "15px",
-              top: "15px",
-              fontSize: "20px",
-              color: "#999"
-            }}>🔍</span>
-            <textarea
-              rows={3}
-              placeholder={
-                mode === "case"
-                  ? "Enter case ID..."
-                  : "Enter legal scenario, case facts, or statute..."
-              }
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "15px 15px 15px 45px",
-                fontSize: "15px",
-                border: "1px solid #ddd",
-                borderRadius: "8px",
-                resize: "vertical",
-                fontFamily: "inherit"
-              }}
-            />
+    <Container fluid className="p-4 min-vh-100 font-inter" style={{ background: 'transparent' }}>
+      <header className="mb-5 fade-in">
+        <div className="d-flex align-items-center gap-3 mb-2">
+          <div className="bg-primary bg-opacity-10 p-3 rounded-xl border border-primary border-opacity-20 d-flex align-items-center justify-content-center">
+            <Zap size={32} className="text-primary" />
           </div>
-          <button
-            onClick={handleAnalyze}
-            disabled={loading}
-            style={{
-              padding: "15px 30px",
-              fontSize: "15px",
-              fontWeight: "600",
-              color: "#fff",
-              backgroundColor: loading ? "#999" : "#1e5ba8",
-              border: "none",
-              borderRadius: "8px",
-              cursor: loading ? "not-allowed" : "pointer",
-              whiteSpace: "nowrap",
-              height: "fit-content"
-            }}
-          >
-            {loading ? "Analyzing..." : "Search"}
-          </button>
-        </div>
-      </div>
-
-      {result && (
-        <>
-          {/* Two-Column Arguments Layout */}
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1px 1fr",
-            gap: "0",
-            backgroundColor: "#ffffff",
-            borderRadius: "12px",
-            padding: "30px",
-            marginBottom: "20px",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.1)"
-          }}>
-            {/* Prosecution Arguments */}
-            <div>
-              <h3 style={{
-                fontSize: "20px",
-                fontWeight: "700",
-                color: "#1a1a1a",
-                marginBottom: "20px",
-                marginTop: 0
-              }}>Prosecution Arguments</h3>
-              <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                {result.prosecution_arguments.map((arg, i) => (
-                  <li key={i} style={{
-                    display: "flex",
-                    gap: "10px",
-                    marginBottom: "15px",
-                    fontSize: "15px",
-                    lineHeight: "1.6",
-                    color: "#333"
-                  }}>
-                    <span style={{ color: "#1e5ba8", fontWeight: "bold", flexShrink: 0 }}>›</span>
-                    <span>{arg}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Divider */}
-            <div style={{ backgroundColor: "#e0e0e0", width: "1px" }} />
-
-            {/* Defense Arguments */}
-            <div style={{ paddingLeft: "30px" }}>
-              <h3 style={{
-                fontSize: "20px",
-                fontWeight: "700",
-                color: "#1a1a1a",
-                marginBottom: "20px",
-                marginTop: 0
-              }}>Defense Arguments</h3>
-              <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                {result.defense_arguments.map((arg, i) => (
-                  <li key={i} style={{
-                    display: "flex",
-                    gap: "10px",
-                    marginBottom: "15px",
-                    fontSize: "15px",
-                    lineHeight: "1.6",
-                    color: "#333"
-                  }}>
-                    <span style={{ color: "#1e5ba8", fontWeight: "bold", flexShrink: 0 }}>›</span>
-                    <span>{arg}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div>
+            <h2 className="fw-bold mb-0 tracking-tight" style={{ color: 'var(--text-contrast)' }}>Legal Argument Miner</h2>
+            <p className="mb-0 fw-medium" style={{ color: 'var(--text-secondary)' }}>Discover and analyze opposing legal arguments and strategies with AI precision.</p>
           </div>
+        </div>
+      </header>
 
-          {/* Winning Argument Card */}
-          <div style={{
-            backgroundColor: "#e8f5e9",
-            border: "2px solid #4caf50",
-            borderRadius: "12px",
-            padding: "25px",
-            marginBottom: "20px",
-            boxShadow: "0 2px 8px rgba(76,175,80,0.2)"
-          }}>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: "15px" }}>
-              <span style={{
-                fontSize: "24px",
-                color: "#4caf50",
-                flexShrink: 0
-              }}>✓</span>
-              <div style={{ flex: 1 }}>
-                <h3 style={{
-                  fontSize: "18px",
-                  fontWeight: "700",
-                  color: "#2e7d32",
-                  marginTop: 0,
-                  marginBottom: "15px"
-                }}>Winning Argument (Predicted)</h3>
-                <p style={{
-                  fontSize: "15px",
-                  lineHeight: "1.6",
-                  color: "#1b5e20",
-                  marginBottom: "15px"
-                }}>{result.winning_argument.reasoning}</p>
+      <Row className="g-4">
+        <Col lg={4}>
+          <Card className="glass rounded-2xl shadow-2xl overflow-hidden sticky-top" style={{ top: '24px', borderColor: 'var(--border-color)' }}>
+            <Card.Body className="p-4">
+              <div className="d-flex gap-2.5 mb-4">
+                <Button
+                  variant={mode === 'facts' ? 'primary' : 'outline-secondary'}
+                  size="sm"
+                  className={cn("rounded-pill px-4 py-2 fw-semibold transition-all shadow-sm")}
+                  style={{ color: mode === 'facts' ? '#fff' : 'var(--text-secondary)', borderColor: mode === 'facts' ? 'var(--primary)' : 'var(--border-color)' }}
+                  onClick={() => setMode('facts')}
+                >
+                  Analyze Facts
+                </Button>
+                <Button
+                  variant={mode === 'case' ? 'primary' : 'outline-secondary'}
+                  size="sm"
+                  className={cn("rounded-pill px-4 py-2 fw-semibold transition-all shadow-sm")}
+                  style={{ color: mode === 'case' ? '#fff' : 'var(--text-secondary)', borderColor: mode === 'case' ? 'var(--primary)' : 'var(--border-color)' }}
+                  onClick={() => setMode('case')}
+                >
+                  Case ID Mode
+                </Button>
+              </div>
 
-                {/* Confidence Progress Bar */}
-                <div>
-                  <div style={{
-                    height: "8px",
-                    backgroundColor: "#c8e6c9",
-                    borderRadius: "4px",
-                    overflow: "hidden",
-                    marginBottom: "8px"
-                  }}>
-                    <div style={{
-                      height: "100%",
-                      width: `${result.winning_argument.confidence}%`,
-                      backgroundColor: "#4caf50",
-                      transition: "width 0.3s ease"
-                    }} />
+              <Form.Group className="mb-4">
+                <Form.Label className="small fw-semibold text-secondary text-uppercase tracking-wider mb-2">
+                  {mode === 'case' ? 'Case Identifier' : 'Case Scenario / Fact Pattern'}
+                </Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={8}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={mode === 'case' ? "E.g., 2024-SC-1234" : "Detail the legal scenario or enter facts for argument extraction..."}
+                  className="bg-dark bg-opacity-40 rounded-xl p-3.5 shadow-none resize-none focus-border-primary transition-all font-inter"
+                  style={{ lineHeight: '1.6', color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                />
+              </Form.Group>
+
+              <Button
+                variant="primary"
+                className="w-100 py-3 rounded-xl fw-bold shadow-lg shadow-primary/20 d-flex align-items-center justify-content-center gap-2 transition-transform hover-translate-y-1"
+                onClick={handleAnalyze}
+                disabled={loading || !input.trim()}
+              >
+                {loading ? <Spinner animation="border" size="sm" /> : <Search size={20} strokeWidth={2.5} />}
+                {loading ? 'Mining Arguments...' : 'Run Analysis Engine'}
+              </Button>
+            </Card.Body>
+          </Card>
+        </Col>
+
+        <Col lg={8}>
+          <AnimatePresence mode="wait">
+            {!result && !loading && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-5 rounded-2xl border border-dashed transition-all"
+                style={{ borderColor: 'var(--border-color)' }}
+              >
+                <div className="p-4 rounded-circle mb-4" style={{ background: 'var(--bg-soft)', border: '1px solid var(--border-color)' }}>
+                  <Scale size={48} className="text-secondary opacity-20" strokeWidth={1} />
+                </div>
+                <h4 className="fw-semibold mb-2" style={{ color: 'var(--text-contrast)' }}>No Arguments Extracted</h4>
+                <p className="fw-medium mx-auto" style={{ maxWidth: 350, color: 'var(--text-secondary)' }}>
+                  Analyze a case or facts to view detailed prosecution and defense arguments generated by our neural engine.
+                </p>
+              </motion.div>
+            )}
+
+            {loading && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-5"
+              >
+                <Spinner animation="grow" variant="primary" className="mb-4 shadow-lg shadow-primary/30" />
+                <h4 className="fw-semibold" style={{ color: 'var(--text-contrast)' }}>Deconstructing Legal Logic</h4>
+                <p className="text-secondary fw-medium">Extracting multi-dimensional arguments from historical records and precedents...</p>
+              </motion.div>
+            )}
+
+            {result && !loading && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="d-flex flex-column gap-4"
+              >
+                <Row className="g-4">
+                  <Col md={6}>
+                    <Card className="glass h-100 rounded-2xl overflow-hidden shadow-xl" style={{ borderColor: 'var(--border-color)' }}>
+                      <div className="bg-primary bg-opacity-10 px-4 py-3.5 d-flex align-items-center gap-2 border-bottom border-primary border-opacity-5">
+                        <ShieldCheck size={20} className="text-primary" strokeWidth={2} />
+                        <h6 className="mb-0 fw-bold text-primary text-uppercase tracking-wider" style={{ fontSize: '0.8rem' }}>Prosecution Strategy</h6>
+                      </div>
+                      <Card.Body className="p-4">
+                        <ul className="list-unstyled mb-0 d-flex flex-column gap-4">
+                          {result.prosecution_arguments.map((arg, i) => (
+                            <li key={i} className="d-flex gap-3 small align-items-start">
+                              <span className="bg-primary bg-opacity-10 text-primary fw-bold rounded-lg d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '28px', height: '28px', fontSize: '11px' }}>
+                                0{i + 1}
+                              </span>
+                              <span className="fw-medium mt-1 l-height-relaxed" style={{ lineHeight: '1.6', color: 'var(--text-main)' }}>{arg}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </Card.Body>
+                    </Card>
+                  </Col>
+                  <Col md={6}>
+                    <Card className="glass h-100 rounded-2xl overflow-hidden shadow-xl" style={{ borderColor: 'var(--border-color)' }}>
+                      <div className="bg-danger bg-opacity-10 px-4 py-3.5 d-flex align-items-center gap-2 border-bottom border-danger border-opacity-5">
+                        <ShieldAlert size={20} className="text-danger" strokeWidth={2} />
+                        <h6 className="mb-0 fw-bold text-danger text-uppercase tracking-wider" style={{ fontSize: '0.8rem' }}>Defense Strategy</h6>
+                      </div>
+                      <Card.Body className="p-4">
+                        <ul className="list-unstyled mb-0 d-flex flex-column gap-4">
+                          {result.defense_arguments.map((arg, i) => (
+                            <li key={i} className="d-flex gap-3 small align-items-start">
+                              <span className="bg-danger bg-opacity-10 text-danger fw-bold rounded-lg d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '28px', height: '28px', fontSize: '11px' }}>
+                                0{i + 1}
+                              </span>
+                              <span className="fw-medium mt-1 l-height-relaxed" style={{ lineHeight: '1.6', color: 'var(--text-main)' }}>{arg}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </Card.Body>
+                    </Card>
+                  </Col>
+                </Row>
+
+                <Card className="glass rounded-2xl overflow-hidden shadow-3xl position-relative" style={{ borderColor: 'var(--border-color)' }}>
+                  <div className="position-absolute top-0 end-0 p-4 opacity-5 pointer-events-none">
+                    <Trophy size={160} strokeWidth={1} />
                   </div>
-                  <strong style={{ fontSize: "14px", color: "#2e7d32" }}>
-                    Confidence: {result.winning_argument.confidence}%
-                  </strong>
-                </div>
-              </div>
-            </div>
-          </div>
+                  <Card.Body className="p-4 p-md-5">
+                    <div className="d-flex align-items-center gap-3 mb-4">
+                      <div className="bg-success bg-opacity-20 p-2.5 rounded-xl">
+                        <Trophy size={28} className="text-success" strokeWidth={2} />
+                      </div>
+                      <div>
+                        <h5 className="fw-bold mb-0 tracking-tight" style={{ color: 'var(--text-contrast)' }}>Dominant Legal Assessment</h5>
+                        <p className="small mb-0 fw-medium opacity-70" style={{ color: 'var(--text-secondary)' }}>Neural prediction of the strongest judicial path</p>
+                      </div>
+                    </div>
 
-          {/* Source Citation */}
-          <div style={{
-            backgroundColor: "#ffffff",
-            borderRadius: "12px",
-            padding: "20px 25px",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center"
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <span style={{ fontSize: "20px", color: "#666" }}>📄</span>
-              <div>
-                <div style={{ fontSize: "14px", fontWeight: "600", color: "#666", marginBottom: "4px" }}>
-                  Source Citation:
+                    <p className="mb-5 lh-lg font-inter" style={{ fontSize: '1.1rem', fontWeight: 500, color: 'var(--text-main)' }}>
+                      {result.winning_argument.reasoning}
+                    </p>
+
+                    <div className="d-flex align-items-center gap-5 pt-4 border-top" style={{ borderColor: 'var(--border-color)' }}>
+                      <div className="flex-grow-1" style={{ maxWidth: '400px' }}>
+                        <div className="d-flex justify-content-between mb-2">
+                          <span className="small fw-bold text-uppercase tracking-widest" style={{ color: 'var(--text-secondary)' }}>Confidence Index</span>
+                          <span className="small fw-bold text-success">{result.winning_argument.confidence}%</span>
+                        </div>
+                        <ProgressBar
+                          now={result.winning_argument.confidence}
+                          variant="success"
+                          style={{ height: '8px' }}
+                          className="rounded-pill bg-dark bg-opacity-50"
+                        />
+                      </div>
+                      <div className="d-none d-md-block">
+                        <span className="small fw-bold text-uppercase tracking-widest d-block mb-1" style={{ color: 'var(--text-secondary)' }}>Status</span>
+                        <Badge bg="success" className="bg-opacity-15 text-success border border-success border-opacity-20 px-3 py-2 rounded-pill font-inter fw-bold">
+                          OPTIMIZED FOR COURT
+                        </Badge>
+                      </div>
+                    </div>
+                  </Card.Body>
+                </Card>
+
+                <div className="d-flex justify-content-between align-items-center p-4 glass rounded-2xl shadow-lg group" style={{ borderColor: 'var(--border-color)' }}>
+                  <div className="d-flex align-items-center gap-3">
+                    <div className="p-2.5 rounded-xl transition-all" style={{ background: 'var(--bg-soft)', color: 'var(--text-secondary)' }}>
+                      <ExternalLink size={22} strokeWidth={2} />
+                    </div>
+                    <div>
+                      <p className="small fw-bold mb-0 text-uppercase tracking-widest" style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Source Intelligence</p>
+                      <p className="small mb-0 fw-semibold" style={{ color: 'var(--text-contrast)' }}>{mode === 'case' ? `Extracted from Case ID: ${input}` : 'Generated from Fact Scenario Analysis'}</p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline-primary"
+                    className="rounded-xl px-4 py-2.5 d-flex align-items-center gap-2 fw-bold transition-all"
+                    style={{ borderColor: 'var(--border-color)', color: 'var(--text-main)' }}
+                    onClick={handleAction}
+                  >
+                    {result.doc_url ? <ExternalLink size={18} strokeWidth={2} /> : <Copy size={18} strokeWidth={2} />}
+                    {result.doc_url ? 'View Case Records' : 'Copy Strategic Analysis'}
+                  </Button>
                 </div>
-                <div style={{ fontSize: "14px", color: "#333" }}>
-                  {mode === "case" ? `Case ID: ${input}` : "Analysis based on provided facts"}
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={handleCopy}
-              style={{
-                padding: "8px 20px",
-                fontSize: "14px",
-                fontWeight: "500",
-                color: "#1e5ba8",
-                backgroundColor: "#fff",
-                border: "1px solid #1e5ba8",
-                borderRadius: "6px",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px"
-              }}
-            >
-              <span>{result.doc_url ? "🔗" : "📋"}</span> {result.doc_url ? "View Document" : "Copy"}
-            </button>
-          </div>
-        </>
-      )}
-    </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </Col>
+      </Row>
+    </Container>
   );
 };
 
 export default ArgumentMiner;
-

@@ -1,90 +1,49 @@
 import { useState } from 'react';
-import { Box, Tabs, Tab, AppBar, Toolbar, Typography, Container, CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import IngestionPage from './components/IngestionPage';
 import ChatBot from './components/ChatBot';
 import ViabilityPredictor from './components/ViabilityPredictor';
 import ArgumentMiner from "./components/ArgumentMiner";
 import ChatAssistantPage from './components/ChatAssistantPage';
 import PetitionDrafter from './components/PetitionDrafter';
-
-const theme = createTheme({
-    palette: {
-        primary: {
-            main: '#1976d2',
-        },
-        background: {
-            default: '#f5f5f5',
-        },
-    },
-});
-
-function TabPanel(props: { children?: React.ReactNode; index: number; value: number }) {
-    const { children, value, index, ...other } = props;
-
-    return (
-        <div
-            role="tabpanel"
-            hidden={value !== index}
-            id={`simple-tabpanel-${index}`}
-            aria-labelledby={`simple-tab-${index}`}
-            {...other}
-        >
-            {value === index && (
-                <Box sx={{ p: 3 }}>
-                    {children}
-                </Box>
-            )}
-        </div>
-    );
-}
+import Sidebar from './components/Sidebar';
+import { Container } from 'react-bootstrap';
+import { ThemeProvider } from './context/ThemeContext';
 
 function App() {
-    const [value, setValue] = useState(0);
+    const [activeTab, setActiveTab] = useState(1); // Default to Chat Assistant
+    const [isCollapsed, setIsCollapsed] = useState(false);
 
-    const handleChange = (_event: React.SyntheticEvent, newValue: number) => {
-        setValue(newValue);
+    const renderContent = () => {
+        switch (activeTab) {
+            case 0: return <IngestionPage />;
+            case 1: return <ChatAssistantPage />;
+            case 2: return <ViabilityPredictor />;
+            case 3: return <ArgumentMiner />;
+            case 4: return <PetitionDrafter />;
+            default: return <ChatAssistantPage />;
+        }
     };
 
     return (
-        <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <Box sx={{ flexGrow: 1 }}>
-                <AppBar position="static">
-                    <Toolbar>
-                        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
-                            Legal Assistant AI
-                        </Typography>
-                    </Toolbar>
-                    <Tabs value={value} onChange={handleChange} indicatorColor="secondary" textColor="inherit" centered>
-                        <Tab label="Ingestion" />
-                        <Tab label="Chat Assistant" />
-                        <Tab label="Viability Predictor" />
-                        <Tab label="Argument Miner" />
-                        <Tab label="Petition Drafter" />
-                    </Tabs>
-                </AppBar>
+        <ThemeProvider>
+            <div className="d-flex w-100">
+                <Sidebar
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                    isCollapsed={isCollapsed}
+                    setIsCollapsed={setIsCollapsed}
+                />
 
-                <Container maxWidth="xl" sx={{ mt: 4 }}>
-                    <TabPanel value={value} index={0}>
-                        <IngestionPage />
-                    </TabPanel>
-                    <TabPanel value={value} index={1}>
-                        <ChatAssistantPage />
-                    </TabPanel>
-                    <TabPanel value={value} index={2}>
-                        <ViabilityPredictor />
-                    </TabPanel>
-                    <TabPanel value={value} index={3}>
-                        <ArgumentMiner />
-                    </TabPanel>
-                    <TabPanel value={value} index={4}>
-                        <PetitionDrafter />
-                    </TabPanel>
-                </Container >
-                {/* Global Floating ChatBot */}
-                < ChatBot />
-            </Box >
-        </ThemeProvider >
+                <main className="flex-grow-1 overflow-hidden d-flex flex-column h-100vh" style={{ background: 'var(--bg-dark)' }}>
+                    <Container fluid className="p-0 flex-grow-1">
+                        {renderContent()}
+                    </Container>
+                </main>
+
+                {/* Global Floating ChatBot - Keep it if needed, or integrate it into UI */}
+                <ChatBot />
+            </div>
+        </ThemeProvider>
     );
 }
 

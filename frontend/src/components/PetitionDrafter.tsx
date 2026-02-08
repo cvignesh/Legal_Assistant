@@ -1,39 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-    Box,
-    TextField,
+    Container,
+    Row,
+    Col,
+    Form,
     Button,
-    Typography,
-    Paper,
-    FormControl,
-    InputLabel,
-    Select,
-    MenuItem,
     Card,
-    CardContent,
-    Grid,
-    CircularProgress,
+    Badge,
+    Spinner,
     Accordion,
-    AccordionSummary,
-    AccordionDetails,
-    Chip,
-    Alert,
-    IconButton,
-    Tooltip
-} from '@mui/material';
+    ProgressBar
+} from 'react-bootstrap';
 import {
-    Description,
-    ExpandMore,
-    ContentCopy,
     Gavel,
+    ShieldCheck,
+    AlertTriangle,
+    Zap,
     CheckCircle,
-    Warning,
-    Security,
-    ErrorOutline,
-    Psychology
-} from '@mui/icons-material';
+    Copy,
+    Edit3,
+    Info,
+    Clock,
+    Shield,
+    FileText,
+    Search,
+    BookOpen,
+    Scale
+} from 'lucide-react';
 import { draftingAPI } from '../api';
 import { DraftingResponse, DocumentType } from '../types';
+import { motion, AnimatePresence } from 'framer-motion';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+    return twMerge(clsx(inputs));
+}
 
 const DOCUMENT_TYPES: { value: DocumentType; label: string }[] = [
     { value: 'police_complaint', label: 'Police Complaint' },
@@ -43,12 +45,12 @@ const DOCUMENT_TYPES: { value: DocumentType; label: string }[] = [
 ];
 
 const LOADING_STAGES = [
-    { icon: '🔍', text: 'Extracting facts from your story...', duration: 4000 },
-    { icon: '⚖️', text: 'Identifying applicable legal sections...', duration: 4000 },
-    { icon: '✓', text: 'Verifying statutes in database...', duration: 4000 },
-    { icon: '📚', text: 'Searching relevant judgments...', duration: 8000 },
-    { icon: '🎯', text: 'Analyzing citation relevance...', duration: 8000 },
-    { icon: '📝', text: 'Drafting your petition...', duration: 0 }
+    { icon: <Search size={24} />, text: 'Extracting facts from your story...', duration: 4000 },
+    { icon: <Scale size={24} />, text: 'Identifying applicable legal sections...', duration: 4000 },
+    { icon: <ShieldCheck size={24} />, text: 'Verifying statutes in database...', duration: 4000 },
+    { icon: <BookOpen size={24} />, text: 'Searching relevant judgments...', duration: 8000 },
+    { icon: <Zap size={24} />, text: 'Analyzing citation relevance...', duration: 8000 },
+    { icon: <Edit3 size={24} />, text: 'Drafting your petition...', duration: 0 }
 ];
 
 const PetitionDrafter: React.FC = () => {
@@ -60,7 +62,6 @@ const PetitionDrafter: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
     const [fixValues, setFixValues] = useState<{ [key: string]: string }>({});
-    const [substantiveAnswers, setSubstantiveAnswers] = useState<{ [key: string]: string }>({});
     const [resolvedItems, setResolvedItems] = useState<{ [key: string]: boolean }>({});
     const [editableDraft, setEditableDraft] = useState<string>('');
     const [isEditing, setIsEditing] = useState(false);
@@ -77,12 +78,11 @@ const PetitionDrafter: React.FC = () => {
         setResult(null);
         setCopied(false);
 
-        // Simulate progress stages - cycle through all stages continuously
         let currentStage = 0;
         const stageInterval = setInterval(() => {
-            currentStage = (currentStage + 1) % LOADING_STAGES.length; // Loop back to 0 after last stage
+            currentStage = (currentStage + 1) % LOADING_STAGES.length;
             setLoadingStage(currentStage);
-        }, 4000); // Change stage every 4 seconds
+        }, 4000);
 
         try {
             const data = await draftingAPI.generateDraft(storyToUse, typeToUse);
@@ -98,66 +98,34 @@ const PetitionDrafter: React.FC = () => {
     };
 
     const handleFixIssue = (issueText: string) => {
-        // 1. Statutory Bar -> Switch to 200
         if ((issueText.includes("Statutory Bar") && issueText.includes("Negotiable Instruments")) ||
             (issueText.includes("Private Complaint") && issueText.includes("Section 200"))) {
-            const newType = 'private_complaint_200';
-            setDocumentType(newType); // UI update
+            setDocumentType('private_complaint_200');
             setResolvedItems(prev => ({ ...prev, [issueText]: true }));
-        }
-        // 2. Missing Affidavit -> Append Confirmation
-        else if (issueText.includes("Affidavit")) {
-            const newStory = userStory + "\n\n[Procedural Compliance: I undertake to file a sworn affidavit in support of this petition as per Priyanka Srivastava guidelines.]";
-            setUserStory(newStory);
+        } else if (issueText.includes("Affidavit")) {
+            setUserStory(prev => prev + "\n\n[Procedural Compliance: I undertake to file a sworn affidavit in support of this petition as per Priyanka Srivastava guidelines.]");
             setResolvedItems(prev => ({ ...prev, [issueText]: true }));
         }
     };
-
 
     const handleApplyFix = (itemText: string) => {
         const value = fixValues[itemText];
         if (!value) return;
-
         let newStory = userStory;
-
-        // 1. Missing Police Complaint Date
         if (itemText.includes("Local Police")) {
             newStory += `\n\n[Procedural Fact: The complainant approached the local police station on ${value} to lodge a complaint, but no action was taken.]`;
-        }
-        // 2. Missing SP Representation Date
-        else if (itemText.includes("SP") || itemText.includes("DCP") || itemText.includes("Superior Officer")) {
+        } else if (itemText.includes("SP") || itemText.includes("DCP") || itemText.includes("Superior Officer")) {
             newStory += `\n\n[Procedural Fact: The complainant sent a written representation to the Superintendent of Police (SP) on ${value} by registered post.]`;
         }
-
         setUserStory(newStory);
-        setFixValues(prev => {
-            const next = { ...prev };
-            delete next[itemText];
-            return next;
-        });
+        setFixValues(prev => { const next = { ...prev }; delete next[itemText]; return next; });
         setResolvedItems(prev => ({ ...prev, [itemText]: true }));
     };
 
-    const handleApplySubstantiveFix = (gapQuestion: string, section: string) => {
-        const answer = substantiveAnswers[gapQuestion];
-        if (!answer) return;
-
-        const newStory = userStory + `\n\n[Clarification regarding ${section}: ${answer}]`;
-        setUserStory(newStory);
-
-        setSubstantiveAnswers(prev => {
-            const next = { ...prev };
-            delete next[gapQuestion];
-            return next;
-        });
-        setResolvedItems(prev => ({ ...prev, [gapQuestion]: true }));
-    };
-
-    // Update editableDraft whenever result changes
-    React.useEffect(() => {
+    useEffect(() => {
         if (result?.draft_text) {
             setEditableDraft(result.draft_text);
-            setIsEditing(false); // Reset to read mode on new draft
+            setIsEditing(false);
         }
     }, [result]);
 
@@ -169,580 +137,319 @@ const PetitionDrafter: React.FC = () => {
         }
     };
 
+    const getRiskVariant = (risk: string) => {
+        if (risk === 'CRITICAL' || risk === 'HIGH') return 'danger';
+        if (risk === 'MEDIUM') return 'warning';
+        return 'success';
+    };
+
     return (
-        <Box sx={{ p: 4, maxWidth: 1200, margin: '0 auto' }}>
-            <Typography variant="h4" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Description /> Petition Drafting Engine
-            </Typography>
-            <Typography variant="subtitle1" color="text.secondary" paragraph>
-                Generate court-ready legal documents with AI-powered fact extraction and grounded legal reasoning.
-            </Typography>
+        <Container fluid className="p-4 min-vh-100 pb-5 font-inter" style={{ background: 'transparent' }}>
+            <header className="mb-5 fade-in">
+                <div className="d-flex align-items-center gap-3 mb-2">
+                    <div className="bg-primary bg-opacity-10 p-3 rounded-xl border border-primary border-opacity-20 d-flex align-items-center justify-content-center">
+                        <FileText size={32} className="text-primary" />
+                    </div>
+                    <div>
+                        <h2 className="fw-bold mb-0 tracking-tight" style={{ color: 'var(--text-contrast)' }}>Legal Petition Drafter</h2>
+                        <p className="mb-0 fw-medium" style={{ color: 'var(--text-secondary)' }}>Precision AI-powered drafting engine for court-ready judicial documents.</p>
+                    </div>
+                </div>
+            </header>
 
-            {/* Input Section */}
-            <Paper elevation={3} sx={{ p: 3, mb: 4 }}>
-                <Grid container spacing={3}>
-                    <Grid size={12}>
-                        <TextField
-                            label="Your Legal Story"
-                            multiline
-                            rows={6}
-                            fullWidth
-                            value={userStory}
-                            onChange={(e) => setUserStory(e.target.value)}
-                            placeholder="Describe your situation in detail (e.g., 'I gave Rs. 10 Lakhs to Mr. X on 1st Jan 2024 for a business investment. He promised to return it by 1st March 2024...')"
-                            variant="outlined"
-                        />
-                    </Grid>
-                    <Grid size={12}>
-                        <FormControl fullWidth>
-                            <InputLabel>Document Type</InputLabel>
-                            <Select
-                                value={documentType}
-                                label="Document Type"
-                                onChange={(e) => setDocumentType(e.target.value as DocumentType)}
-                            >
-                                {DOCUMENT_TYPES.map(type => (
-                                    <MenuItem key={type.value} value={type.value}>
-                                        {type.label}
-                                    </MenuItem>
-                                ))}
-                            </Select>
-                        </FormControl>
-                    </Grid>
-                    <Grid size={12}>
-                        <Button
-                            variant="contained"
-                            size="large"
-                            onClick={() => handleGenerate()}
-                            disabled={loading || !userStory}
-                            startIcon={loading ? <CircularProgress size={20} /> : <Gavel />}
-                            fullWidth
-                        >
-                            {loading ? "Generating Draft..." : "Generate Draft"}
-                        </Button>
+            <Row className="g-4">
+                <Col lg={4}>
+                    <Card className="glass rounded-2xl shadow-2xl overflow-hidden sticky-top" style={{ top: '24px', borderColor: 'var(--border-color)' }}>
+                        <Card.Body className="p-4">
+                            <h5 className="fw-semibold mb-4 d-flex align-items-center gap-2" style={{ color: 'var(--text-contrast)' }}>
+                                <Zap size={20} className="text-primary" strokeWidth={2} />
+                                Drafting Parameters
+                            </h5>
 
-
-                        {/* Multi-Stage Loading - Round Robin */}
-                        {loading && (
-                            <Paper elevation={2} sx={{ mt: 3, p: 3, bgcolor: '#f5f5f5', textAlign: 'center' }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                                    <Typography variant="h3">{LOADING_STAGES[loadingStage].icon}</Typography>
-                                    <Typography variant="body1" fontWeight="medium">
-                                        {LOADING_STAGES[loadingStage].text}
-                                    </Typography>
-                                </Box>
-                            </Paper>
-                        )}
-
-                        {error && (
-                            <Alert severity="error" sx={{ mt: 2 }}>
-                                {error}
-                            </Alert>
-                        )}
-                    </Grid>
-                </Grid>
-            </Paper>
-
-            {/* Results Section */}
-            {result && (
-                <Box>
-                    {/* Procedural Analysis Report - The Gatekeeper */}
-                    {result.procedural_analysis && (
-                        <Paper
-                            variant="outlined"
-                            sx={{
-                                mb: 3,
-                                p: 2,
-                                borderColor: result.procedural_analysis.risk_level === 'CRITICAL' || result.procedural_analysis.risk_level === 'HIGH' ? '#d32f2f' : result.procedural_analysis.risk_level === 'MEDIUM' ? '#ed6c02' : '#2e7d32',
-                                borderLeftWidth: 6,
-                                bgcolor: '#fafafa'
-                            }}
-                        >
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                                <Box>
-                                    <Typography variant="h6" display="flex" alignItems="center" gap={1}>
-                                        <Security color={result.procedural_analysis.risk_level === 'CRITICAL' || result.procedural_analysis.risk_level === 'HIGH' ? 'error' : 'action'} />
-                                        Procedural Health Check
-                                    </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        Automated audit of procedural pre-conditions and statutory bars.
-                                    </Typography>
-                                </Box>
-                                <Chip
-                                    label={`Risk: ${result.procedural_analysis.risk_level} (${result.procedural_analysis.score}/100)`}
-                                    color={result.procedural_analysis.risk_level === 'CRITICAL' || result.procedural_analysis.risk_level === 'HIGH' ? 'error' : result.procedural_analysis.risk_level === 'MEDIUM' ? 'warning' : 'success'}
-                                    sx={{ fontWeight: 'bold' }}
-                                />
-                            </Box>
-
-                            <Grid container spacing={2}>
-                                {result.procedural_analysis.issues.length > 0 && (
-                                    <Grid size={12}>
-                                        <Alert severity="error" icon={<ErrorOutline />} sx={{ '& .MuiAlert-message': { width: '100%' } }}>
-                                            <Typography variant="subtitle2">Critical Procedural Issues:</Typography>
-                                            <ul style={{ margin: '4px 0', paddingLeft: '20px' }}>
-                                                {result.procedural_analysis.issues.map((issue, i) => (
-                                                    <li key={i} style={{ marginBottom: '8px' }}>
-                                                        <Typography variant="body2">{issue}</Typography>
-                                                        {resolvedItems[issue] ? (
-                                                            <Chip label="Fix Applied ✅" color="success" size="small" sx={{ mt: 1 }} />
-                                                        ) : (
-                                                            <>
-                                                                {issue.includes("Statutory Bar") && issue.includes("Negotiable Instruments") && (
-                                                                    <Button size="small" variant="outlined" color="error" onClick={() => handleFixIssue(issue)} sx={{ mt: 0.5, textTransform: 'none', bgcolor: 'white' }}>
-                                                                        Switch to Private Complaint (Section 200)
-                                                                    </Button>
-                                                                )}
-                                                                {issue.includes("Affidavit") && (
-                                                                    <Button size="small" variant="outlined" color="warning" onClick={() => handleFixIssue(issue)} sx={{ mt: 0.5, textTransform: 'none', bgcolor: 'white' }}>
-                                                                        Accompany with Affidavit
-                                                                    </Button>
-                                                                )}
-                                                            </>
-                                                        )}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </Alert>
-                                    </Grid>
-                                )}
-
-                                {result.procedural_analysis.missing_mandatory_components.length > 0 && (
-                                    <Grid size={12}>
-                                        <Alert severity="warning" icon={<Warning />} sx={{ '& .MuiAlert-message': { width: '100%' } }}>
-                                            <Typography variant="subtitle2">Missing Mandatory Components:</Typography>
-                                            <ul style={{ margin: '4px 0', paddingLeft: '20px' }}>
-                                                {result.procedural_analysis.missing_mandatory_components.map((item, i) => (
-                                                    <li key={i} style={{ marginBottom: '8px' }}>
-                                                        <Typography variant="body2">{item}</Typography>
-                                                        {(item.includes("Local Police") || item.includes("SP") || item.includes("DCP") || item.includes("Superior Officer")) && (
-                                                            resolvedItems[item] ? (
-                                                                <Chip label="Added to Story ✅" color="success" size="small" sx={{ mt: 1 }} />
-                                                            ) : (
-                                                                <Box sx={{ mt: 1, display: 'flex', gap: 1, alignItems: 'center' }}>
-                                                                    <TextField
-                                                                        size="small"
-                                                                        placeholder="Enter Date (e.g. 15th Jan 2024)"
-                                                                        variant="outlined"
-                                                                        sx={{ bgcolor: 'white', maxWidth: 250 }}
-                                                                        value={fixValues[item] || ''}
-                                                                        onChange={(e) => setFixValues(prev => ({ ...prev, [item]: e.target.value }))}
-                                                                    />
-                                                                    <Button
-                                                                        size="medium"
-                                                                        variant="contained"
-                                                                        color="primary"
-                                                                        onClick={() => handleApplyFix(item)}
-                                                                        disabled={!fixValues[item]}
-                                                                    >
-                                                                        Apply
-                                                                    </Button>
-                                                                </Box>
-                                                            )
-                                                        )}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </Alert>
-                                    </Grid>
-                                )}
-
-                                {Object.keys(resolvedItems).length > 0 && (
-                                    <Grid size={12}>
-                                        <Alert severity="success" variant="filled" sx={{ mt: 2 }}>
-                                            Fixes applied! Please click "Generate Draft" above to re-validate and update the petition.
-                                        </Alert>
-                                    </Grid>
-                                )}
-
-                                {result.procedural_analysis.suggestions.length > 0 && (
-                                    <Grid size={12}>
-                                        <Alert severity="info" sx={{ '& .MuiAlert-message': { width: '100%' } }}>
-                                            <Typography variant="subtitle2">Suggestions:</Typography>
-                                            <ul style={{ margin: '4px 0', paddingLeft: '20px' }}>
-                                                {result.procedural_analysis.suggestions.map((suggestion, i) => (
-                                                    <li key={i} style={{ marginBottom: '8px' }}>
-                                                        <Typography variant="body2">{suggestion}</Typography>
-                                                        {resolvedItems[suggestion] ? (
-                                                            <Chip label="Fix Applied ✅" color="success" size="small" sx={{ mt: 1 }} />
-                                                        ) : (
-                                                            <>
-                                                                {suggestion.includes("Affidavit") && (
-                                                                    <Button size="small" variant="outlined" color="info" onClick={() => handleFixIssue(suggestion)} sx={{ mt: 0.5, textTransform: 'none', bgcolor: 'white' }}>
-                                                                        Accompany with Affidavit
-                                                                    </Button>
-                                                                )}
-                                                                {(suggestion.includes("Private Complaint") || suggestion.includes("Section 200")) && (
-                                                                    <Button size="small" variant="outlined" color="info" onClick={() => handleFixIssue(suggestion)} sx={{ mt: 0.5, textTransform: 'none', bgcolor: 'white' }}>
-                                                                        Switch to Private Complaint
-                                                                    </Button>
-                                                                )}
-                                                            </>
-                                                        )}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </Alert>
-                                    </Grid>
-                                )}
-                            </Grid>
-                        </Paper>
-                    )}
-
-                    {/* Substantive Analysis (Senior Lawyer Review) */}
-                    {result.substantive_analysis && result.substantive_analysis.length > 0 && (
-                        <Paper
-                            variant="outlined"
-                            sx={{
-                                mb: 3,
-                                p: 2,
-                                borderColor: '#673ab7', // Deep Purple
-                                borderLeftWidth: 6,
-                                bgcolor: '#f3e5f5'
-                            }}
-                        >
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                                <Box>
-                                    <Typography variant="h6" display="flex" alignItems="center" gap={1} color="primary.dark">
-                                        <Psychology color="secondary" />
-                                        Case Strength Analysis
-                                    </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        Identify missing legal ingredients that could weaken your case in court.
-                                    </Typography>
-                                </Box>
-                            </Box>
-
-                            <Grid container spacing={2}>
-                                {result.substantive_analysis.map((gap, i) => (
-                                    <Grid size={12} key={i}>
-                                        <Card variant="elevation" elevation={0} sx={{ bgcolor: 'white', border: '1px solid #e0e0e0' }}>
-                                            <CardContent>
-                                                <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
-                                                    <Chip label={gap.section} size="small" color="secondary" variant="outlined" />
-                                                    <Chip label={`Strength: ${gap.strength_score}/10`} size="small" color={gap.strength_score < 5 ? "error" : "warning"} />
-                                                </Box>
-
-                                                <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                                                    Missing Ingredient: {gap.missing_ingredient}
-                                                </Typography>
-
-                                                <Typography variant="body1" sx={{ fontStyle: 'italic', mb: 2 }}>
-                                                    "{gap.question}"
-                                                </Typography>
-
-                                                {resolvedItems[gap.question] ? (
-                                                    <Chip label="Clarification Added ✅" color="success" size="small" />
-                                                ) : (
-                                                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                                                        <TextField
-                                                            fullWidth
-                                                            size="small"
-                                                            placeholder="Type your answer here..."
-                                                            multiline
-                                                            rows={2}
-                                                            value={substantiveAnswers[gap.question] || ''}
-                                                            onChange={(e) => setSubstantiveAnswers(prev => ({ ...prev, [gap.question]: e.target.value }))}
-                                                        />
-                                                        <Button
-                                                            variant="contained"
-                                                            color="secondary"
-                                                            onClick={() => handleApplySubstantiveFix(gap.question, gap.section)}
-                                                            disabled={!substantiveAnswers[gap.question]}
-                                                            sx={{ minWidth: 100, ml: 1 }}
-                                                        >
-                                                            Add
-                                                        </Button>
-                                                    </Box>
-                                                )}
-                                            </CardContent>
-                                        </Card>
-                                    </Grid>
-                                ))}
-
-                                <Grid size={12}>
-                                    <Alert severity="info" variant="outlined" sx={{ bgcolor: 'white' }}>
-                                        Tip: Answering these questions helps prove the "Mens Rea" (Criminal Intent) required for a conviction.
-                                    </Alert>
-                                </Grid>
-                            </Grid>
-                        </Paper>
-                    )}
-
-                    {/* Warnings */}
-                    {result.validation_warnings.length > 0 && (
-                        <Alert severity="warning" icon={<Warning />} sx={{ mb: 3 }}>
-                            <Typography variant="subtitle2" gutterBottom>Validation Warnings:</Typography>
-                            {result.validation_warnings.map((warning, idx) => (
-                                <Typography key={idx} variant="body2">• {warning}</Typography>
-                            ))}
-                        </Alert>
-                    )}
-
-                    {/* Draft Text */}
-                    <Paper elevation={3} sx={{ p: 3, mb: 3 }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                            <Typography variant="h6">Generated Draft</Typography>
-                            <Box sx={{ display: 'flex', gap: 1 }}>
-                                <Button
-                                    variant={isEditing ? "contained" : "outlined"}
-                                    size="small"
-                                    onClick={() => setIsEditing(!isEditing)}
-                                    sx={{ textTransform: 'none' }}
+                            <Form.Group className="mb-4">
+                                <Form.Label className="small fw-semibold text-secondary text-uppercase tracking-wider mb-2">Document Type</Form.Label>
+                                <Form.Select
+                                    value={documentType}
+                                    onChange={(e) => setDocumentType(e.target.value as DocumentType)}
+                                    className="bg-dark bg-opacity-40 rounded-xl py-2.5 px-3 shadow-none focus-border-primary transition-all cursor-pointer font-inter"
+                                    style={{ color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
                                 >
-                                    {isEditing ? '💾 Save Changes' : '✏️ Edit Draft'}
-                                </Button>
-                                <Tooltip title={copied ? "Copied!" : "Copy to clipboard"}>
-                                    <IconButton onClick={handleCopyDraft} color={copied ? "success" : "primary"}>
-                                        {copied ? <CheckCircle /> : <ContentCopy />}
-                                    </IconButton>
-                                </Tooltip>
-                            </Box>
-                        </Box>
-                        <TextField
-                            multiline
-                            fullWidth
-                            value={editableDraft}
-                            onChange={(e) => setEditableDraft(e.target.value)}
-                            variant="outlined"
-                            InputProps={{
-                                readOnly: !isEditing,
-                                sx: {
-                                    fontFamily: 'Georgia, serif',
-                                    fontSize: '0.95rem',
-                                    lineHeight: 1.7,
-                                    bgcolor: isEditing ? 'white' : '#f9f9f9'
-                                }
-                            }}
-                            minRows={10}
-                            maxRows={Infinity}
-                        />
-                    </Paper>
+                                    {DOCUMENT_TYPES.map(t => <option key={t.value} value={t.value} className="bg-dark text-black">{t.label}</option>)}
+                                </Form.Select>
+                            </Form.Group>
 
-                    {/* Extracted Facts */}
-                    <Accordion defaultExpanded>
-                        <AccordionSummary expandIcon={<ExpandMore />}>
-                            <Typography variant="h6">Extracted Facts</Typography>
-                        </AccordionSummary>
-                        <AccordionDetails>
-                            <Grid container spacing={2}>
-                                <Grid size={12}>
-                                    <Typography variant="subtitle2" color="primary">Chronology:</Typography>
-                                    {result.facts.chronology.map((event, idx) => (
-                                        <Typography key={idx} variant="body2" sx={{ ml: 2 }}>
-                                            {idx + 1}. {event}
-                                        </Typography>
-                                    ))}
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <Typography variant="subtitle2" color="primary">Complainant:</Typography>
-                                    <Typography variant="body2">{result.facts.complainant_details}</Typography>
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <Typography variant="subtitle2" color="primary">Accused:</Typography>
-                                    <Typography variant="body2">{result.facts.accused_details}</Typography>
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <Typography variant="subtitle2" color="primary">Core Allegation:</Typography>
-                                    <Typography variant="body2">{result.facts.core_allegation}</Typography>
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <Typography variant="subtitle2" color="primary">Amount:</Typography>
-                                    <Typography variant="body2">{result.facts.monetary_details}</Typography>
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <Typography variant="subtitle2" color="primary">Date:</Typography>
-                                    <Typography variant="body2">{result.facts.date_of_occurence}</Typography>
-                                </Grid>
-                                <Grid size={{ xs: 12, md: 6 }}>
-                                    <Typography variant="subtitle2" color="primary">Place:</Typography>
-                                    <Typography variant="body2">{result.facts.place_of_occurence}</Typography>
-                                </Grid>
-                            </Grid>
-                        </AccordionDetails>
-                    </Accordion>
+                            <Form.Group className="mb-4">
+                                <Form.Label className="small fw-semibold text-secondary text-uppercase tracking-wider mb-2">Case Narrative</Form.Label>
+                                <Form.Control
+                                    as="textarea"
+                                    rows={10}
+                                    value={userStory}
+                                    onChange={(e) => setUserStory(e.target.value)}
+                                    placeholder="Detail the sequence of events chronologically, including names, dates, and specific legal violations observed..."
+                                    className="bg-dark bg-opacity-40 rounded-xl p-3 shadow-none resize-none focus-border-primary transition-all font-inter"
+                                    style={{ lineHeight: '1.6', color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                                />
+                                <div className="mt-2 d-flex justify-content-between">
+                                    <span className="small text-secondary fw-medium">{userStory.length} characters</span>
+                                    <span className="small text-secondary opacity-50 fw-medium">Ready for Analysis</span>
+                                </div>
+                            </Form.Group>
 
-                    {/* Legal Issues */}
-                    <Accordion defaultExpanded sx={{ mt: 2 }}>
-                        <AccordionSummary expandIcon={<ExpandMore />}>
-                            <Typography variant="h6">Legal Issues ({result.legal_issues.length})</Typography>
-                        </AccordionSummary>
-                        <AccordionDetails>
-                            {result.legal_issues.length === 0 ? (
-                                <Typography variant="body2" color="text.secondary">
-                                    No legal issues identified.
-                                </Typography>
-                            ) : (
-                                <Grid container spacing={2}>
-                                    {result.legal_issues.map((issue, idx) => (
-                                        <Grid size={12} key={idx}>
-                                            <Card variant="outlined">
-                                                <CardContent>
-                                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                                                        <Box sx={{ display: 'flex', gap: 1 }}>
-                                                            <Chip label={issue.act} color="primary" size="small" />
-                                                            <Chip label={`Section ${issue.section}`} variant="outlined" size="small" />
-                                                        </Box>
+                            <Button
+                                variant="primary"
+                                className="w-100 py-3 rounded-xl fw-bold shadow-lg shadow-primary/20 d-flex align-items-center justify-content-center gap-2 transition-transform hover-translate-y-1"
+                                onClick={() => handleGenerate()}
+                                disabled={loading || !userStory.trim()}
+                            >
+                                {loading ? <Spinner animation="border" size="sm" /> : <Gavel size={20} strokeWidth={2.5} />}
+                                {loading ? "Analyzing Legal Context..." : "Generate Petition Draft"}
+                            </Button>
 
-                                                        {/* Validation Badge */}
-                                                        {issue.is_validated ? (
-                                                            <Tooltip title="Verified in Internal Database">
-                                                                <Chip
-                                                                    icon={<CheckCircle style={{ color: 'white' }} />}
-                                                                    label="Validated"
-                                                                    size="small"
-                                                                    sx={{ bgcolor: '#2e7d32', color: 'white', fontWeight: 'bold' }}
-                                                                />
-                                                            </Tooltip>
-                                                        ) : (
-                                                            <Tooltip title="Could not be verified in internal database - Manual verification required">
-                                                                <Chip
-                                                                    icon={<Warning style={{ color: '#663c00' }} />}
-                                                                    label="Unverified Risk"
-                                                                    size="small"
-                                                                    sx={{ bgcolor: '#ffb74d', color: '#663c00', fontWeight: 'bold' }}
-                                                                />
-                                                            </Tooltip>
-                                                        )}
-                                                    </Box>
+                            <AnimatePresence>
+                                {loading && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        className="mt-4 p-4 rounded-2xl bg-opacity-5 border text-center"
+                                        style={{ background: 'var(--bg-soft)', borderColor: 'var(--border-color)' }}
+                                    >
+                                        <div className="text-primary mb-3">
+                                            {LOADING_STAGES[loadingStage].icon}
+                                        </div>
+                                        <p className="small fw-semibold mb-2" style={{ color: 'var(--text-main)' }}>
+                                            {LOADING_STAGES[loadingStage].text}
+                                        </p>
+                                        <ProgressBar
+                                            now={(loadingStage + 1) * 16.6}
+                                            variant="primary"
+                                            className="mt-3 bg-dark bg-opacity-50 rounded-pill"
+                                            style={{ height: '6px' }}
+                                        />
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
 
-                                                    {/* Section Title */}
-                                                    {issue.section_title && (
-                                                        <Typography variant="subtitle2" fontWeight="bold" sx={{ mt: 1, mb: 0.5 }}>
-                                                            {issue.section_title}
-                                                        </Typography>
-                                                    )}
-
-                                                    {/* Reasoning */}
-                                                    <Typography variant="body2" sx={{ mb: 2 }}>
-                                                        {issue.reasoning}
-                                                    </Typography>
-
-                                                    {/* Expandable Section Details or Warning */}
-                                                    {issue.is_validated ? (
-                                                        issue.section_full_text && (
-                                                            <Accordion sx={{ mt: 1, bgcolor: '#f9f9f9' }}>
-                                                                <AccordionSummary expandIcon={<ExpandMore />}>
-                                                                    <Typography variant="body2" color="primary" fontWeight="medium">
-                                                                        📖 Show Full Section Details
-                                                                    </Typography>
-                                                                </AccordionSummary>
-                                                                <AccordionDetails>
-                                                                    <Box>
-                                                                        {/* Full Section Text */}
-                                                                        <Typography
-                                                                            variant="body2"
-                                                                            sx={{
-                                                                                whiteSpace: 'pre-wrap',
-                                                                                fontFamily: 'Georgia, serif',
-                                                                                lineHeight: 1.7,
-                                                                                mb: 2
-                                                                            }}
-                                                                        >
-                                                                            {issue.section_full_text}
-                                                                        </Typography>
-
-                                                                        {/* Punishment Details */}
-                                                                        {issue.punishment && (
-                                                                            <Alert severity="warning" sx={{ mt: 2 }}>
-                                                                                <Typography variant="subtitle2" fontWeight="bold">
-                                                                                    ⚖️ Punishment:
-                                                                                </Typography>
-                                                                                <Typography variant="body2">
-                                                                                    {issue.punishment}
-                                                                                </Typography>
-                                                                            </Alert>
-                                                                        )}
-                                                                    </Box>
-                                                                </AccordionDetails>
-                                                            </Accordion>
-                                                        )
-                                                    ) : (
-                                                        <Alert severity="warning" icon={<Warning />} sx={{ mt: 2 }}>
-                                                            <Typography variant="subtitle2" fontWeight="bold">
-                                                                Verification Failed
-                                                            </Typography>
-                                                            <Typography variant="body2">
-                                                                We could not verify this section in our internal database. Please proceed with caution and verify manually.
-                                                            </Typography>
-                                                        </Alert>
-                                                    )}
-                                                </CardContent>
-                                            </Card>
-                                        </Grid>
-                                    ))}
-                                </Grid>
+                            {error && (
+                                <div className="mt-3 p-3 rounded-xl bg-danger bg-opacity-5 border border-danger border-opacity-10 text-danger small d-flex align-items-center gap-2">
+                                    <AlertTriangle size={16} />
+                                    <span className="fw-medium">{error}</span>
+                                </div>
                             )}
-                        </AccordionDetails>
-                    </Accordion>
+                        </Card.Body>
+                    </Card>
+                </Col>
 
-                    {/* Citations */}
-                    <Accordion sx={{ mt: 2 }}>
-                        <AccordionSummary expandIcon={<ExpandMore />}>
-                            <Typography variant="h6">Grounded Citations ({result.citations.length})</Typography>
-                        </AccordionSummary>
-                        <AccordionDetails>
-                            {result.citations.length === 0 ? (
-                                <Typography variant="body2" color="text.secondary">
-                                    No citations found (may not be required for this document type or no relevant judgments in database).
-                                </Typography>
-                            ) : (
-                                <Grid container spacing={2}>
-                                    {result.citations.map((citation, idx) => (
-                                        <Grid size={12} key={idx}>
-                                            <Card variant="outlined">
-                                                <CardContent>
-                                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                                        <Typography variant="subtitle1" fontWeight="bold">
-                                                            {citation.case_title}
-                                                        </Typography>
-                                                        <Tooltip title="Verified in Internal Database">
-                                                            <Chip
-                                                                icon={<CheckCircle style={{ color: 'white' }} />}
-                                                                label="Validated"
-                                                                size="small"
-                                                                sx={{ bgcolor: '#2e7d32', color: 'white', fontWeight: 'bold' }}
-                                                            />
-                                                        </Tooltip>
-                                                    </Box>
-                                                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
-                                                        Relevance: {(citation.relevance_score * 100).toFixed(0)}%
-                                                    </Typography>
+                <Col lg={8}>
+                    {!result && !loading && (
+                        <div className="h-100 d-flex flex-column align-items-center justify-content-center text-center p-5 rounded-2xl border border-dashed transition-all" style={{ borderColor: 'var(--border-color)' }}>
+                            <div className="p-4 rounded-circle mb-4" style={{ background: 'var(--bg-soft)', border: '1px solid var(--border-color)' }}>
+                                <FileText size={48} className="text-secondary opacity-20" strokeWidth={1} />
+                            </div>
+                            <h4 className="fw-semibold mb-2" style={{ color: 'var(--text-contrast)' }}>Awaiting Case Input</h4>
+                            <p className="fw-medium mx-auto" style={{ maxWidth: 350, color: 'var(--text-secondary)' }}>
+                                Provide your case story and select a document type to start the AI-powered drafting process.
+                            </p>
+                        </div>
+                    )}
 
-                                                    {/* Relevance Explanation */}
-                                                    <Typography variant="body2" sx={{ mt: 2, p: 1.5, bgcolor: '#e3f2fd', borderRadius: 1, borderLeft: '4px solid #1976d2' }}>
-                                                        <strong>Why this is relevant:</strong> {citation.relevance_explanation}
-                                                    </Typography>
+                    {result && (
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="d-flex flex-column gap-4"
+                        >
+                            {result.procedural_analysis && (
+                                <Card className={cn(
+                                    "glass border-start border-4 rounded-2xl overflow-hidden",
+                                    `border-${getRiskVariant(result.procedural_analysis.risk_level)}`
+                                )} style={{ borderColor: 'var(--border-color)' }}>
+                                    <Card.Body className="p-4">
+                                        <div className="d-flex justify-content-between align-items-center mb-4">
+                                            <div className="d-flex align-items-center gap-3">
+                                                <div className={cn("p-2.5 rounded-xl bg-opacity-10", `bg-${getRiskVariant(result.procedural_analysis.risk_level)} text-${getRiskVariant(result.procedural_analysis.risk_level)}`)}>
+                                                    <Shield size={24} strokeWidth={2} />
+                                                </div>
+                                                <div>
+                                                    <h5 className="fw-bold mb-0" style={{ color: 'var(--text-contrast)' }}>Procedural Compliance Audit</h5>
+                                                    <p className="small mb-0 fw-medium" style={{ color: 'var(--text-secondary)' }}>Automated validation of statutory pre-conditions.</p>
+                                                </div>
+                                            </div>
+                                            <Badge bg={getRiskVariant(result.procedural_analysis.risk_level)} className="bg-opacity-10 px-3 py-2 rounded-pill font-inter fw-semibold" style={{ border: '1px solid var(--border-color)', color: 'var(--text-main)' }}>
+                                                Risk Index: {result.procedural_analysis.risk_level} ({result.procedural_analysis.score}/100)
+                                            </Badge>
+                                        </div>
 
-                                                    {/* Excerpt */}
-                                                    <Typography variant="body2" sx={{ mt: 1.5, fontStyle: 'italic', bgcolor: '#f9f9f9', p: 1, borderRadius: 1 }}>
-                                                        "{citation.excerpt}"
-                                                    </Typography>
-                                                    <Typography variant="caption" display="block" sx={{ mt: 1 }}>
-                                                        Source: {citation.citation_source}
-                                                    </Typography>
+                                        <div className="d-flex flex-column gap-3">
+                                            {result.procedural_analysis.issues.map((issue, i) => (
+                                                <div key={i} className="rounded-xl p-3.5 transition-all" style={{ background: 'var(--bg-soft)', border: '1px solid var(--border-color)' }}>
+                                                    <div className="d-flex align-items-start gap-3">
+                                                        <AlertTriangle size={18} className="text-danger flex-shrink-0 mt-1" />
+                                                        <div className="flex-grow-1">
+                                                            <p className="small fw-medium mb-2" style={{ color: 'var(--text-contrast)' }}>{issue}</p>
+                                                            {resolvedItems[issue] ? (
+                                                                <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-20 px-3 py-1.5 rounded-pill fw-semibold">
+                                                                    Requirement Met ✅
+                                                                </Badge>
+                                                            ) : (
+                                                                <div className="d-flex gap-2">
+                                                                    <Button size="sm" variant="outline-danger" onClick={() => handleFixIssue(issue)} className="rounded-pill px-3 py-1 fw-semibold transition-all">
+                                                                        Apply Strategic Fix
+                                                                    </Button>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
 
-                                                    {citation.pdf_url && (
-                                                        <Button
-                                                            size="small"
-                                                            href={citation.pdf_url}
-                                                            target="_blank"
-                                                            sx={{ mt: 1, textTransform: 'none', padding: 0 }}
-                                                        >
-                                                            View Judgment PDF ↗
-                                                        </Button>
-                                                    )}
-                                                </CardContent>
-                                            </Card>
-                                        </Grid>
-                                    ))}
-                                </Grid>
+                                            {result.procedural_analysis.missing_mandatory_components.map((item, i) => (
+                                                <div key={i} className="rounded-xl p-3.5" style={{ background: 'var(--bg-soft)', border: '1px solid var(--border-color)' }}>
+                                                    <div className="d-flex align-items-start gap-3">
+                                                        <Clock size={18} className="text-warning flex-shrink-0 mt-1" />
+                                                        <div className="flex-grow-1">
+                                                            <p className="small fw-medium mb-2" style={{ color: 'var(--text-contrast)' }}>{item}</p>
+                                                            {resolvedItems[item] ? (
+                                                                <Badge bg="success" className="bg-opacity-10 text-success border border-success border-opacity-20 px-3 py-1.5 rounded-pill fw-semibold">
+                                                                    Information Captured ✅
+                                                                </Badge>
+                                                            ) : (
+                                                                (item.includes("Local Police") || item.includes("SP") || item.includes("DCP") || item.includes("Superior Officer")) && (
+                                                                    <div className="d-flex gap-2">
+                                                                        <Form.Control
+                                                                            size="sm"
+                                                                            placeholder="Enter compliance date..."
+                                                                            className="bg-dark bg-opacity-50 rounded-lg w-auto font-inter"
+                                                                            style={{ color: 'var(--text-main)', borderColor: 'var(--border-color)' }}
+                                                                            value={fixValues[item] || ''}
+                                                                            onChange={(e) => setFixValues(prev => ({ ...prev, [item]: e.target.value }))}
+                                                                        />
+                                                                        <Button size="sm" variant="warning" className="rounded-lg px-3 fw-bold shadow-sm" onClick={() => handleApplyFix(item)}>Update Case</Button>
+                                                                    </div>
+                                                                )
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {Object.keys(resolvedItems).length > 0 && (
+                                            <div className="mt-4 p-3 bg-success bg-opacity-5 border border-success border-opacity-10 rounded-xl d-flex align-items-center justify-content-between">
+                                                <div className="d-flex align-items-center gap-2">
+                                                    <CheckCircle size={20} className="text-success" />
+                                                    <span className="fw-semibold small" style={{ color: 'var(--text-contrast)' }}>Procedural Gaps Addressed</span>
+                                                </div>
+                                                <Button variant="success" size="sm" onClick={() => handleGenerate()} className="rounded-pill px-4 fw-bold shadow-sm">
+                                                    Sync & Re-draft
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </Card.Body>
+                                </Card>
                             )}
-                        </AccordionDetails>
-                    </Accordion >
-                </Box >
-            )}
-        </Box >
+
+                            {/* Generated Draft - Central focus */}
+                            <Card className="glass rounded-2xl overflow-hidden shadow-3xl" style={{ borderColor: 'var(--border-color)' }}>
+                                <Card.Header className="bg-dark bg-opacity-40 border-bottom p-4 d-flex justify-content-between align-items-center" style={{ borderColor: 'var(--border-color)' }}>
+                                    <div className="d-flex align-items-center gap-3">
+                                        <div className="bg-primary bg-opacity-10 p-2 rounded-lg">
+                                            <FileText size={22} className="text-primary" strokeWidth={2} />
+                                        </div>
+                                        <div>
+                                            <h5 className="fw-bold mb-0" style={{ color: 'var(--text-contrast)' }}>Judicial Petition Draft</h5>
+                                            <span className="small fw-medium" style={{ color: 'var(--text-secondary)' }}>AI-Verified Legal Structure</span>
+                                        </div>
+                                    </div>
+                                    <div className="d-flex gap-3">
+                                        <Button
+                                            variant={isEditing ? "primary" : "outline-secondary"}
+                                            size="sm"
+                                            className="rounded-xl px-3 py-2 d-flex align-items-center gap-2 fw-semibold transition-all"
+                                            onClick={() => setIsEditing(!isEditing)}
+                                        >
+                                            {isEditing ? <CheckCircle size={16} /> : <Edit3 size={16} />}
+                                            {isEditing ? "Finalize" : "Refine Draft"}
+                                        </Button>
+                                        <Button
+                                            variant={copied ? "success" : "outline-primary"}
+                                            size="sm"
+                                            className="rounded-xl px-3 py-2 d-flex align-items-center gap-2 fw-semibold transition-all shadow-sm"
+                                            onClick={handleCopyDraft}
+                                        >
+                                            {copied ? <CheckCircle size={16} /> : <Copy size={16} />}
+                                            {copied ? "Copied" : "Copy to Clipboard"}
+                                        </Button>
+                                    </div>
+                                </Card.Header>
+                                <Card.Body className="p-0">
+                                    <Form.Control
+                                        as="textarea"
+                                        readOnly={!isEditing}
+                                        value={editableDraft}
+                                        onChange={(e) => setEditableDraft(e.target.value)}
+                                        className={cn(
+                                            "border-0 shadow-none p-5 rounded-0 font-inter transition-all duration-300",
+                                            isEditing ? "bg-dark bg-opacity-80" : "bg-dark bg-opacity-20 text-opacity-90"
+                                        )}
+                                        style={{
+                                            lineHeight: '1.9',
+                                            fontSize: '1rem',
+                                            minHeight: '700px',
+                                            letterSpacing: '0.01em',
+                                            color: 'var(--text-main)'
+                                        }}
+                                    />
+                                </Card.Body>
+                            </Card>
+
+                            <Accordion className="rounded-2xl overflow-hidden shadow-sm" style={{ background: 'var(--bg-soft)', border: '1px solid var(--border-color)' }}>
+                                <Accordion.Item eventKey="0" className="bg-transparent border-0 border-bottom" style={{ borderColor: 'var(--border-color)' }}>
+                                    <Accordion.Header className="bg-transparent">
+                                        <div className="d-flex align-items-center gap-3 py-1">
+                                            <Info size={18} className="text-primary" />
+                                            <span className="fw-semibold font-inter" style={{ color: 'var(--text-contrast)' }}>Verified Chronology & Extracted Facts</span>
+                                        </div>
+                                    </Accordion.Header>
+                                    <Accordion.Body className="p-4" style={{ background: 'var(--bg-dark)' }}>
+                                        <div className="d-flex flex-column gap-4">
+                                            <div>
+                                                <h6 className="fw-bold text-primary mb-3 small tracking-widest text-uppercase">Timeline Analysis</h6>
+                                                <div className="d-flex flex-column gap-3 ps-3 border-start" style={{ borderColor: 'var(--border-color)' }}>
+                                                    {result.facts.chronology.map((event, idx) => (
+                                                        <div key={idx} className="d-flex gap-3 align-items-start position-relative">
+                                                            <div className="bg-primary bg-opacity-10 rounded-lg d-flex align-items-center justify-content-center flex-shrink-0 text-primary fw-bold" style={{ width: '28px', height: '28px', fontSize: '11px' }}>
+                                                                {idx + 1}
+                                                            </div>
+                                                            <p className="mb-0 small fw-medium mt-1" style={{ color: 'var(--text-main)' }}>{event}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <Row className="g-4 border-top pt-4 mt-2" style={{ borderColor: 'var(--border-color)' }}>
+                                                <Col md={6}>
+                                                    <div className="mb-4">
+                                                        <h6 className="fw-bold text-primary mb-2 small tracking-widest text-uppercase opacity-80">Parties Involved</h6>
+                                                        <p className="small fw-medium mb-1 opacity-75" style={{ color: 'var(--text-main)' }}>Complainant: {result.facts.complainant_details}</p>
+                                                        <p className="small fw-medium opacity-75" style={{ color: 'var(--text-main)' }}>Accused: {result.facts.accused_details}</p>
+                                                    </div>
+                                                </Col>
+                                                <Col md={6}>
+                                                    <div className="mb-4">
+                                                        <h6 className="fw-bold text-primary mb-2 small tracking-widest text-uppercase opacity-80">Incident Metadata</h6>
+                                                        <p className="small fw-medium mb-1 opacity-75" style={{ color: 'var(--text-main)' }}>Location: {result.facts.place_of_occurence}</p>
+                                                        <p className="small fw-medium opacity-75" style={{ color: 'var(--text-main)' }}>Date/Time: {result.facts.date_of_occurence}</p>
+                                                    </div>
+                                                </Col>
+                                            </Row>
+                                        </div>
+                                    </Accordion.Body>
+                                </Accordion.Item>
+                            </Accordion>
+                        </motion.div>
+                    )}
+                </Col>
+            </Row>
+        </Container>
     );
 };
 
