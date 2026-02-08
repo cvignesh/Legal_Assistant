@@ -7,9 +7,12 @@ const ArgumentMiner = () => {
   const [mode, setMode] = useState<"case" | "facts">("facts");
   const [result, setResult] = useState<ArgumentMinerResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleAnalyze = async () => {
     setLoading(true);
+    setError(null);
+    setResult(null);
     try {
       const payload =
         mode === "case"
@@ -18,9 +21,9 @@ const ArgumentMiner = () => {
 
       const data = await runArgumentMiner(payload);
       setResult(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Argument mining failed");
+      setError(err.message || "Argument mining failed");
     } finally {
       setLoading(false);
     }
@@ -120,6 +123,19 @@ const ArgumentMiner = () => {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div style={{
+          backgroundColor: "#ffebee",
+          color: "#c62828",
+          padding: "15px",
+          borderRadius: "8px",
+          marginBottom: "20px",
+          border: "1px solid #ef5350"
+        }}>
+          <strong>Error:</strong> {error}
+        </div>
+      )}
 
       {result && (
         <>

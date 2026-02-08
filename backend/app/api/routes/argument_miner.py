@@ -32,6 +32,24 @@ async def argument_miner_endpoint(
             detail="facts are required for facts or hybrid mode"
         )
 
+    # ---- Guardrails Validation ----
+    if payload.facts:
+        from app.services.validation_client import ValidationClient
+        
+        validation = await ValidationClient.validate_input(
+            text=payload.facts,
+            check_injection=True,
+            check_gibberish=True,
+            redact_pii=True
+        )
+        
+        if not validation.passed:
+            error_msg = ValidationClient.get_readable_error(validation)
+            raise HTTPException(status_code=400, detail=error_msg)
+            
+        # Update payload with sanitized facts
+        payload.facts = validation.validated_text
+
     # ---- Service call ----
     result = await run_argument_miner(
         case_id=payload.case_id,

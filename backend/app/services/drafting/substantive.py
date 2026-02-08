@@ -54,22 +54,38 @@ class SubstantiveValidator:
                 ]
             )
             
-            # Robust JSON extraction
-            content = response.content.strip()
-            start_idx = content.find('[')
-            end_idx = content.rfind(']')
+            logger.info(f"Raw Substantive Analysis Response: {response.content}")
+
+            # Robust JSON extraction using Regex
+            import re
+            match = re.search(r'\[.*\]', response.content, re.DOTALL)
             
-            if start_idx != -1 and end_idx != -1:
-                content = content[start_idx:end_idx+1]
+            if match:
+                content = match.group(0)
+            else:
+                content = response.content.strip()
                 
             data = json.loads(content)
+            
+            # Handle if LLM returns a dict instead of list
+            if isinstance(data, dict):
+                # Check for common wrapper keys
+                for key in ["gaps", "issues", "analysis", "result", "list"]:
+                    if key in data and isinstance(data[key], list):
+                        data = data[key]
+                        break
+                else:
+                    # If single object, wrap in list
+                    data = [data]
+
             results = [SubstantiveGap(**item) for item in data]
             
             logger.info(f"Substantive Analysis found {len(results)} gaps.")
             return results
             
-        except Exception as e:
-            logger.error(f"Substantive Analysis Failed: {e}")
+        except Exception:
+            import traceback
+            logger.error(f"Substantive Analysis Failed: {traceback.format_exc()}")
             return [] # Fail safe
             
 substantive_validator = SubstantiveValidator()

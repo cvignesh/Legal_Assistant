@@ -7,8 +7,15 @@ import re
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 
-# Load once globally (VERY IMPORTANT for performance)
-_semantic_model = SentenceTransformer("all-MiniLM-L6-v2")
+# Lazy load globally (VERY IMPORTANT for performance + startup speed)
+_semantic_model = None
+
+def get_semantic_model():
+    global _semantic_model
+    if _semantic_model is None:
+        logger.info("Loading SentenceTransformer model...")
+        _semantic_model = SentenceTransformer("all-MiniLM-L6-v2")
+    return _semantic_model
 logger = logging.getLogger(__name__)
 
 
@@ -92,7 +99,8 @@ def _semantic_dedup(arguments, threshold=0.78):
     unique_embeddings = []
     
     # Pre-compute all embeddings once
-    all_embeddings = _semantic_model.encode(arguments)
+    model = get_semantic_model()
+    all_embeddings = model.encode(arguments)
 
     for idx, arg in enumerate(arguments):
         is_duplicate = False
