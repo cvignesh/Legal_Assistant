@@ -1,11 +1,11 @@
-import React from 'react';
-import { Box, Card, CardContent, Typography, Chip, Tooltip, IconButton, Stack, Button } from '@mui/material';
-import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import GavelIcon from '@mui/icons-material/Gavel';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import InfoIcon from '@mui/icons-material/Info';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import React, { useState } from 'react';
+import { Card, Badge, Button, Collapse } from 'react-bootstrap';
+import {
+    Copy,
+    ChevronDown,
+    ChevronUp,
+    FileText
+} from 'lucide-react';
 
 export interface Citation {
     chunk_id: string;
@@ -21,171 +21,106 @@ interface CitationCardProps {
 }
 
 const CitationCard: React.FC<CitationCardProps> = ({ citation, onCopy }) => {
-    const [isExpanded, setIsExpanded] = React.useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
     const meta = citation.metadata || {};
 
-    // Determine the type of document
     const isJudgment = meta.case_title || meta.document_type === 'judgment';
     const isAct = meta.act_name || meta.document_type === 'act';
 
-    // Construct Display Fields
     const title = isJudgment
-        ? `${meta.case_title} (${meta.year_of_judgment || 'Unknown Year'})`
+        ? `${meta.case_title}`
         : isAct
-            ? `${meta.act_name} - Section ${meta.section_id}`
+            ? `${meta.act_name}`
             : citation.source;
 
-    // Badges
-    const court = meta.court_name;
-    const outcome = meta.outcome;
-    const winningParty = meta.winning_party;
+    const subtitle = isJudgment
+        ? `${meta.court_name || 'In Judicial Records'} • ${meta.year_of_judgment || 'N/A'}`
+        : isAct
+            ? `Section ${meta.section_id || 'N/A'}`
+            : '';
 
-    // Prioritize supporting_quote, then original_context, then raw text
+    const outcome = meta.outcome;
     const contentText = meta.supporting_quote || meta.original_context || citation.text;
 
-    // Outcome Color Logic
-    let outcomeColor: "default" | "success" | "error" | "warning" = "default";
-    if (outcome?.toLowerCase().includes("allowed") || outcome?.toLowerCase().includes("acquitted")) outcomeColor = "success";
-    else if (outcome?.toLowerCase().includes("dismissed") || outcome?.toLowerCase().includes("convicted")) outcomeColor = "error";
-    else if (outcome?.toLowerCase().includes("disposed")) outcomeColor = "warning";
+    let outcomeVariant = "secondary";
+    if (outcome?.toLowerCase().includes("allowed") || outcome?.toLowerCase().includes("acquitted")) outcomeVariant = "success";
+    else if (outcome?.toLowerCase().includes("dismissed") || outcome?.toLowerCase().includes("convicted")) outcomeVariant = "danger";
+    else if (outcome?.toLowerCase().includes("disposed")) outcomeVariant = "warning";
 
     return (
-        <Card variant="outlined" sx={{
-            mb: 1.5,
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-            '&:hover': { bgcolor: 'grey.50', borderColor: 'primary.light' },
-            transition: 'all 0.2s ease-in-out'
-        }}>
-            <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+        <Card className="glass rounded-xl shadow-xl transition-all hover:border-primary/20 group h-100 overflow-hidden font-inter" style={{ borderColor: 'var(--border-color)' }}>
+            <Card.Body className="p-4">
+                <div className="d-flex justify-content-between align-items-start mb-4 gap-3">
+                    <div className="d-flex align-items-center gap-3">
+                        <div className="bg-primary bg-opacity-10 p-2 rounded-lg group-hover:bg-opacity-20 transition-all border border-primary border-opacity-10">
+                            <FileText size={18} className="text-primary" strokeWidth={2} />
+                        </div>
+                        <div className="overflow-hidden">
+                            <h6 className="mb-0 fw-bold text-truncate font-inter" title={title} style={{ lineHeight: '1.4', color: 'var(--text-contrast)' }}>
+                                {title}
+                            </h6>
+                            <p className="small mb-0 fw-medium opacity-70 text-truncate tracking-tight" style={{ color: 'var(--text-secondary)' }}>
+                                {subtitle}
+                            </p>
+                        </div>
+                    </div>
+                    <Button
+                        variant="link"
+                        size="sm"
+                        className="p-2 transition-all rounded-lg bg-white bg-opacity-0 hover:bg-opacity-10 d-flex shadow-inner"
+                        style={{ color: 'var(--text-secondary)' }}
+                        onClick={() => onCopy(contentText)}
+                        title="Copy text"
+                    >
+                        <Copy size={16} strokeWidth={2.5} />
+                    </Button>
+                </div>
 
-                {/* Header Row */}
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <GavelIcon fontSize="small" color="primary" sx={{ opacity: 0.7 }} />
-                        <Typography variant="subtitle2" sx={{ fontWeight: 600, fontSize: '0.9rem', lineHeight: 1.2 }}>
-                            {title}
-                        </Typography>
-                    </Box>
-                    <Tooltip title="Copy Exact Text for Search (Ctrl+F)">
-                        <IconButton
-                            size="small"
-                            onClick={() => onCopy(contentText)}
-                            sx={{ mt: -0.5, mr: -0.5, color: 'text.secondary' }}
-                        >
-                            <ContentCopyIcon fontSize="small" sx={{ fontSize: '1rem' }} />
-                        </IconButton>
-                    </Tooltip>
-                </Box>
-
-                {/* Badges Row */}
-                <Stack direction="row" spacing={1} sx={{ mb: 1.5 }} flexWrap="wrap" rowGap={1}>
-                    {court && (
-                        <Chip label={court} size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 20 }} />
-                    )}
+                <div className="d-flex flex-wrap gap-2 mb-4">
                     {outcome && outcome !== "Unknown" && (
-                        <Chip
-                            label={outcome}
-                            color={outcomeColor}
-                            size="small"
-                            sx={{ fontSize: '0.7rem', height: 20, fontWeight: 500 }}
-                        />
+                        <Badge bg={outcomeVariant} className="bg-opacity-10 border fw-semibold py-1.5 px-2.5 rounded-pill font-inter" style={{ fontSize: '0.65rem', letterSpacing: '0.05em', borderColor: 'var(--border-color)', color: 'var(--text-main)' }}>
+                            {outcome.toUpperCase()}
+                        </Badge>
                     )}
                     {meta.party_role && meta.party_role !== "None" && (
-                        <Chip
-                            icon={<InfoIcon sx={{ fontSize: '0.8rem !important' }} />}
-                            label={`Role: ${meta.party_role}`}
-                            size="small"
-                            variant="outlined"
-                            sx={{ fontSize: '0.7rem', height: 20 }}
-                        />
+                        <Badge className="bg-opacity-40 border fw-semibold py-1.5 px-2.5 rounded-pill font-inter" style={{ fontSize: '0.65rem', letterSpacing: '0.05em', background: 'var(--bg-soft)', borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}>
+                            {meta.party_role.toUpperCase()}
+                        </Badge>
                     )}
-                    {winningParty && winningParty !== "None" && (
-                        <Chip
-                            icon={<CheckCircleIcon sx={{ fontSize: '0.8rem !important' }} />}
-                            label={`Winner: ${winningParty}`}
-                            color="success"
-                            variant="outlined"
-                            size="small"
-                            sx={{ fontSize: '0.7rem', height: 20 }}
-                        />
-                    )}
-                    <Chip
-                        label={`Match: ${(citation.score * 100).toFixed(0)}%`}
-                        size="small"
-                        variant="outlined"
-                        sx={{ fontSize: '0.7rem', height: 20, borderColor: 'transparent', color: 'text.secondary' }}
-                    />
-                </Stack>
+                    <div className="ms-auto d-flex align-items-center gap-1.5 fw-bold" style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+                        <span className="opacity-40">Match:</span>
+                        <span className="text-primary">{(citation.score * 100).toFixed(0)}%</span>
+                    </div>
+                </div>
 
-                {/* Content Body */}
-                <Box>
-                    <Typography
-                        variant="body2"
-                        color="text.primary"
-                        sx={{
-                            fontSize: '0.85rem',
-                            fontStyle: 'italic',
-                            borderLeft: 3,
-                            borderColor: 'primary.light',
-                            pl: 1.5,
-                            py: 0.5,
-                            bgcolor: 'grey.50',
-                            borderRadius: '0 4px 4px 0',
-                            mb: 1
-                        }}
-                    >
-                        {/* 
-                            CLEANUP: The backend injects a metadata header for the LLM (e.g., "[CASE CONTEXT]... ---").
-                            We strip this for the UI because we already show the metadata as chips/badges above.
-                            We split by the separator "---" and take the last part.
-                        */}
+                <div className="bg-opacity-40 rounded-xl p-3.5 border-start border-primary border-3 mb-4 shadow-inner" style={{ background: 'var(--bg-dark)' }}>
+                    <p className="mb-0 italic-custom" style={{ fontSize: '0.85rem', lineHeight: '1.6', color: 'var(--text-main)' }}>
                         "{citation.text.includes("---") ? citation.text.split("---").pop()?.trim() : citation.text}"
-                    </Typography>
+                    </p>
+                </div>
 
-                    {/* View Original Source Toggle */}
-                    {meta.original_context && (
-                        <Box>
-                            <Button
-                                size="small"
-                                onClick={() => setIsExpanded(!isExpanded)}
-                                startIcon={isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                                sx={{ textTransform: 'none', fontSize: '0.75rem', p: 0, minWidth: 0, color: 'primary.main' }}
-                            >
-                                {isExpanded ? "Hide Original Source" : "View Original Source"}
-                            </Button>
+                {meta.original_context && (
+                    <div className="mt-3">
+                        <Button
+                            variant="link"
+                            size="sm"
+                            className="p-0 text-primary d-flex align-items-center gap-2 text-decoration-none fw-bold group-hover:gap-3 transition-all"
+                            onClick={() => setIsExpanded(!isExpanded)}
+                        >
+                            <span style={{ fontSize: '0.8rem' }}>
+                                {isExpanded ? "Collapse reference context" : "Explore full excerpt"}
+                            </span>
+                            {isExpanded ? <ChevronUp size={14} strokeWidth={2.5} /> : <ChevronDown size={14} strokeWidth={2.5} />}
+                        </Button>
 
-                            {isExpanded && (
-                                <Box sx={{
-                                    mt: 1,
-                                    p: 1.5,
-                                    bgcolor: '#fff8e1', // Light yellow background
-                                    border: '1px solid #ffe0b2',
-                                    borderRadius: 1,
-                                    fontSize: '0.8rem',
-                                    color: 'text.secondary',
-                                    whiteSpace: 'pre-wrap' // Preserve formatting
-                                }}>
-                                    <Typography variant="caption" display="block" sx={{ fontWeight: 600, mb: 0.5, color: 'warning.dark' }}>
-                                        Original PDF Text (Verbatim):
-                                    </Typography>
-                                    {/* Highlight the supporting quote within the original context */}
-                                    {meta.original_context.split(meta.supporting_quote || "").map((part: string, index: number, array: string[]) => (
-                                        <React.Fragment key={index}>
-                                            {part}
-                                            {index < array.length - 1 && (
-                                                <span style={{ backgroundColor: '#ffeb3b', fontWeight: 'bold', color: 'black' }}>
-                                                    {meta.supporting_quote}
-                                                </span>
-                                            )}
-                                        </React.Fragment>
-                                    ))}
-                                </Box>
-                            )}
-                        </Box>
-                    )}
-                </Box>
-            </CardContent>
+                        <Collapse in={isExpanded}>
+                            <div className="mt-3 bg-opacity-60 p-4 rounded-xl border small font-inter shadow-inner" style={{ fontSize: '0.8rem', maxHeight: '200px', overflowY: 'auto', lineHeight: '1.6', background: 'var(--bg-dark)', borderColor: 'var(--border-color)', color: 'var(--text-secondary)' }}>
+                                {meta.original_context}
+                            </div>
+                        </Collapse>
+                    </div>
+                )}
+            </Card.Body>
         </Card>
     );
 };

@@ -41,6 +41,7 @@ export interface Precedent {
     outcome: string;
     score: number;
     snippet: string;
+    pdf_url?: string;
 }
 
 export interface PredictionResult {

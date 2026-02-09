@@ -54,12 +54,8 @@ export const judgmentsAPI = {
 
 // Viability API
 export const viabilityAPI = {
-    predict: async (facts: string, role: string, courtFilter: string) => {
-        const { data } = await api.post('/viability', {
-            facts,
-            user_role: role,
-            court_filter: courtFilter
-        });
+    predict: async (params: { facts: string, user_role?: string, court_filter?: string }) => {
+        const { data } = await api.post('/viability', params);
         return data;
     }
 };

@@ -1,15 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Box, IconButton, Paper, Typography, TextField, Tooltip, CircularProgress, Chip } from '@mui/material';
-import ChatIcon from '@mui/icons-material/Chat';
-import CloseIcon from '@mui/icons-material/Close';
-import SendIcon from '@mui/icons-material/Send';
-import ClearIcon from '@mui/icons-material/ClearAll';
-import AddIcon from '@mui/icons-material/Add';
-import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
-import WarningIcon from '@mui/icons-material/Warning';
-import SecurityIcon from '@mui/icons-material/Security';
-import CitationCard from './CitationCard';
-import SourceCard, { GroupedSource } from './SourceCard';
+import { Button, Form, Spinner, Badge } from 'react-bootstrap';
+import {
+    X,
+    Send,
+    RotateCcw,
+    Shield,
+    Bot,
+    Sparkles
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme } from '../../context/ThemeContext';
+import { GroupedSource } from './SourceCard';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+    return twMerge(clsx(inputs));
+}
 
 interface Citation {
     chunk_id: string;
@@ -30,7 +37,6 @@ interface Message {
 
 const formatMessage = (text: string) => {
     if (!text) return text;
-    // Split by **bold** text
     const parts = text.split(/(\*\*[^\*]+\*\*)/g);
     return parts.map((part, i) => {
         if (part.startsWith('**') && part.endsWith('**')) {
@@ -45,37 +51,32 @@ const ChatBot: React.FC = () => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const { theme } = useTheme();
     const [sessionId, setSessionId] = useState<string | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
-    // Auto-scroll to bottom
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     };
 
     useEffect(() => {
         scrollToBottom();
-    }, [messages]);
+    }, [messages, isLoading]);
 
-    // Create session on mount
     useEffect(() => {
         const createSession = async () => {
             try {
-                console.log('[ChatBot] Creating session...');
                 const response = await fetch('http://localhost:8000/api/chat/session');
                 const data = await response.json();
-                console.log('[ChatBot] Session created:', data.session_id);
                 setSessionId(data.session_id);
             } catch (error) {
-                console.error('[ChatBot] Failed to create session:', error);
+                console.error('Failed to create session:', error);
             }
         };
         createSession();
     }, []);
 
     const handleSend = async () => {
-        console.log('[ChatBot] handleSend called', { input: input.trim(), sessionId, isLoading });
-
         if (!input.trim() || !sessionId || isLoading) return;
 
         const userMessage: Message = {
@@ -99,8 +100,6 @@ const ChatBot: React.FC = () => {
             });
 
             const data = await response.json();
-            console.log('[ChatBot] Received response:', data);
-
             const assistantMessage: Message = {
                 role: 'assistant',
                 content: data.answer,
@@ -115,7 +114,7 @@ const ChatBot: React.FC = () => {
             console.error('Chat error:', error);
             const errorMessage: Message = {
                 role: 'assistant',
-                content: 'Sorry, I encountered an error. Please try again.',
+                content: 'Sorry, I encountered an error.',
                 timestamp: new Date(),
             };
             setMessages(prev => [...prev, errorMessage]);
@@ -136,230 +135,256 @@ const ChatBot: React.FC = () => {
         }
     };
 
-    const handleNewChat = async () => {
-        try {
-            // Clear current session
-            if (sessionId) {
-                await fetch(`http://localhost:8000/api/chat/session/${sessionId}`, {
-                    method: 'DELETE',
-                });
-            }
-            // Create brand new session
-            const response = await fetch('http://localhost:8000/api/chat/session');
-            const data = await response.json();
-            setSessionId(data.session_id);
-            setMessages([]);
-            console.log('[ChatBot] New chat started:', data.session_id);
-        } catch (error) {
-            console.error('Failed to start new chat:', error);
-        }
-    };
-
-    const copyCitation = (text: string) => {
-        navigator.clipboard.writeText(text);
-    };
-
     return (
         <>
-            {/* Floating Chat Icon */}
-            {!isOpen && (
-                <IconButton
-                    onClick={() => setIsOpen(true)}
-                    sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
-                        width: 60,
-                        height: 60,
-                        bgcolor: 'primary.main',
-                        color: 'white',
-                        '&:hover': { bgcolor: 'primary.dark' },
-                        boxShadow: 4,
-                        zIndex: 1000,
-                    }}
-                >
-                    <ChatIcon fontSize="large" />
-                </IconButton>
-            )}
+            {/* Floating Toggle */}
+            <AnimatePresence>
+                {!isOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.8, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.8, y: 20 }}
+                        whileHover={{ scale: 1.08, y: -5 }}
+                        whileTap={{ scale: 0.92 }}
+                        className="position-fixed"
+                        style={{ bottom: '40px', right: '40px', zIndex: 1000 }}
+                    >
+                        <div className="position-relative">
+                            {/* Outer Breathing Rings */}
+                            <motion.div
+                                animate={{
+                                    scale: [1, 1.4, 1],
+                                    opacity: [0.3, 0, 0.3],
+                                }}
+                                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                                className="position-absolute rounded-circle"
+                                style={{
+                                    inset: '-12px',
+                                    border: '2px solid var(--primary)',
+                                    opacity: 0.2
+                                }}
+                            />
+                            <motion.div
+                                animate={{
+                                    scale: [1, 1.6, 1],
+                                    opacity: [0.2, 0, 0.2],
+                                }}
+                                transition={{ duration: 3, repeat: Infinity, delay: 1, ease: "easeInOut" }}
+                                className="position-absolute rounded-circle"
+                                style={{
+                                    inset: '-12px',
+                                    border: '1px solid #8B5CF6',
+                                    opacity: 0.1
+                                }}
+                            />
+
+                            <Button
+                                variant="primary"
+                                className="rounded-circle p-0 d-flex align-items-center justify-content-center border-0 position-relative overflow-hidden"
+                                style={{
+                                    width: '72px',
+                                    height: '72px',
+                                    background: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+                                    boxShadow: '0 10px 40px rgba(99, 102, 241, 0.4), 0 0 20px rgba(139, 92, 246, 0.2)',
+                                    zIndex: 10
+                                }}
+                                onClick={() => setIsOpen(true)}
+                            >
+                                <div className="position-relative z-10">
+                                    <Bot size={32} strokeWidth={2.2} className="text-white" />
+                                    <motion.div
+                                        animate={{
+                                            scale: [1, 1.2, 1],
+                                            opacity: [1, 0.7, 1]
+                                        }}
+                                        transition={{ duration: 2, repeat: Infinity }}
+                                        className="position-absolute"
+                                        style={{ top: '-4px', right: '-8px' }}
+                                    >
+                                        <Sparkles size={16} fill="white" className="text-white" />
+                                    </motion.div>
+                                </div>
+
+                                {/* Animated Glint/Shine */}
+                                <motion.div
+                                    animate={{
+                                        x: ['-200%', '200%'],
+                                        rotate: [25, 25]
+                                    }}
+                                    transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", repeatDelay: 1 }}
+                                    className="position-absolute w-50 h-200"
+                                    style={{
+                                        background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent)',
+                                        top: '-50%',
+                                        left: '25%'
+                                    }}
+                                />
+
+                                {/* Inner Ambient Glow */}
+                                <motion.div
+                                    animate={{
+                                        scale: [1, 1.1, 1],
+                                        opacity: [0.4, 0.6, 0.4],
+                                    }}
+                                    transition={{ duration: 3, repeat: Infinity }}
+                                    className="position-absolute w-100 h-100"
+                                    style={{ background: 'radial-gradient(circle, white 0%, transparent 70%)', opacity: 0.3 }}
+                                />
+                            </Button>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Chat Window */}
-            {isOpen && (
-                <Paper
-                    elevation={8}
-                    sx={{
-                        position: 'fixed',
-                        bottom: 24,
-                        right: 24,
-                        width: 400,
-                        height: 600,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        zIndex: 1000,
-                    }}
-                >
-                    {/* Header */}
-                    <Box
-                        sx={{
-                            p: 2,
-                            bgcolor: 'primary.main',
-                            color: 'white',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
+            <AnimatePresence>
+                {isOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 40, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 40, scale: 0.95 }}
+                        className="position-fixed glass shadow-3xl overflow-hidden d-flex flex-column border"
+                        style={{
+                            bottom: '32px',
+                            right: '32px',
+                            width: '420px',
+                            height: '650px',
+                            zIndex: 1001,
+                            borderRadius: '28px',
+                            borderColor: 'var(--border-color)',
+                            background: theme === 'light' ? 'var(--bg-soft)' : 'var(--glass-bg)'
                         }}
                     >
-                        <Typography variant="h6">Legal Assistant</Typography>
-                        <Box>
-                            <Tooltip title="New Chat">
-                                <IconButton size="small" onClick={handleNewChat} sx={{ color: 'white', mr: 1 }}>
-                                    <AddIcon />
-                                </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Clear Conversation">
-                                <IconButton size="small" onClick={handleClear} sx={{ color: 'white', mr: 1 }}>
-                                    <ClearIcon />
-                                </IconButton>
-                            </Tooltip>
-                            <IconButton size="small" onClick={() => setIsOpen(false)} sx={{ color: 'white' }}>
-                                <CloseIcon />
-                            </IconButton>
-                        </Box>
-                    </Box>
+                        {/* Header */}
+                        <div className="px-4 py-3.5 d-flex align-items-center justify-content-between" style={{ background: theme === 'light' ? 'rgba(59, 130, 246, 0.05)' : 'rgba(59, 130, 246, 0.08)' }}>
+                            <div className="d-flex align-items-center gap-3">
+                                <div className="position-relative">
+                                    <div className="bg-primary bg-opacity-10 p-2 rounded-xl border border-primary border-opacity-20 position-relative z-10">
+                                        <Bot size={20} className="text-primary" strokeWidth={2.5} />
+                                    </div>
+                                    <div className="position-absolute w-100 h-100 top-0 start-0" style={{
+                                        background: 'radial-gradient(circle, var(--primary) 0%, transparent 70%)',
+                                        filter: 'blur(8px)',
+                                        opacity: theme === 'light' ? 0.2 : 0.5
+                                    }} />
+                                </div>
+                                <div>
+                                    <h6 className="mb-0 fw-bold tracking-tight" style={{ color: 'var(--text-contrast)' }}>Legal Assistant AI</h6>
+                                    <div className="d-flex align-items-center gap-1.5">
+                                        <span className="bg-success rounded-circle" style={{ width: 6, height: 6 }}></span>
+                                        <span className="small fw-semibold uppercase" style={{ fontSize: '10px', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>Operational</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="d-flex gap-2">
+                                <Button variant="link" size="sm" className="text-secondary hover:text-primary transition-all p-1.5 rounded-lg bg-white bg-opacity-0 hover:bg-opacity-5" onClick={handleClear} title="Reset">
+                                    <RotateCcw size={16} strokeWidth={2} />
+                                </Button>
+                                <Button variant="link" size="sm" className="text-secondary hover:text-primary transition-all p-1.5 rounded-lg bg-white bg-opacity-0 hover:bg-opacity-5" onClick={() => setIsOpen(false)}>
+                                    <X size={20} strokeWidth={2} />
+                                </Button>
+                            </div>
+                        </div>
 
-                    {/* Messages */}
-                    <Box sx={{ flex: 1, overflowY: 'auto', p: 2 }}>
-                        {messages.length === 0 && (
-                            <Typography variant="body2" color="text.secondary" align="center">
-                                Ask me anything about Indian laws and judgments!
-                            </Typography>
-                        )}
-
-                        {messages.map((msg, idx) => (
-                            <Box key={idx} sx={{ mb: 2 }}>
-                                {msg.role === 'user' ? (
-                                    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                        <Paper
-                                            sx={{
-                                                p: 1.5,
-                                                bgcolor: 'primary.light',
-                                                color: 'white',
-                                                maxWidth: '80%',
+                        {/* Messages */}
+                        <div className="flex-grow-1 overflow-auto p-4 d-flex flex-column gap-4 scroll-smooth custom-scrollbar">
+                            {messages.length === 0 && (
+                                <div className="text-center my-auto transition-all fade-in px-4">
+                                    <div className="position-relative d-inline-flex mb-4">
+                                        <motion.div
+                                            animate={{
+                                                scale: [1, 1.1, 1],
+                                                rotate: [0, 5, -5, 0]
                                             }}
+                                            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                                            className="bg-primary bg-opacity-10 p-4 rounded-circle d-flex align-items-center justify-content-center position-relative z-10 border border-primary border-opacity-10"
                                         >
-                                            <Typography variant="body2">{formatMessage(msg.content)}</Typography>
-                                        </Paper>
-                                    </Box>
-                                ) : (
-                                    <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
-                                        <Paper sx={{ p: 1.5, bgcolor: 'grey.100', maxWidth: '80%' }}>
-                                            <Typography variant="body2" sx={{ mb: 1 }}>
-                                                {formatMessage(msg.content)}
-                                            </Typography>
+                                            <Bot size={48} className="text-primary opacity-60" strokeWidth={1.5} />
+                                        </motion.div>
+                                        <div className="position-absolute w-150 h-150 top-1/2 start-1/2 translate-middle" style={{
+                                            background: 'radial-gradient(circle, var(--primary) 0%, transparent 70%)',
+                                            filter: 'blur(25px)',
+                                            width: '120px',
+                                            height: '120px',
+                                            opacity: theme === 'light' ? 0.15 : 0.3
+                                        }} />
+                                    </div>
+                                    <h5 className="fw-bold mb-2" style={{ color: 'var(--text-contrast)' }}>How can I help you?</h5>
+                                    <p className="small fw-medium px-2" style={{ color: 'var(--text-secondary)' }}>Ask about statutes, case laws, or procedural protocols for immediate assistance.</p>
+                                </div>
+                            )}
 
-                                            {/* Guardrails Badges */}
-                                            {msg.guardrail_actions && msg.guardrail_actions.length > 0 && (
-                                                <Box sx={{ mt: 1, mb: 1, display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                                    {msg.guardrail_actions.map((action, aidx) => {
-                                                        let color: "default" | "primary" | "secondary" | "error" | "info" | "success" | "warning" = "default";
-                                                        let icon = <SecurityIcon fontSize="small" />;
+                            {messages.map((msg, idx) => (
+                                <div key={idx} className={cn(
+                                    "d-flex flex-column",
+                                    msg.role === 'user' ? "align-items-end" : "align-items-start"
+                                )}>
+                                    <div className={cn(
+                                        "p-2 font-inter fw-medium"
+                                    )} style={{
+                                        maxWidth: '90%',
+                                        fontSize: '0.95rem',
+                                        lineHeight: '1.5',
+                                        color: 'var(--text-main)'
+                                    }}>
+                                        {formatMessage(msg.content)}
 
-                                                        if (action.includes("Blocked") || action.includes("Violation") || action.includes("Safety") || action.includes("Injection")) {
-                                                            color = "error";
-                                                            icon = <WarningIcon fontSize="small" />;
-                                                        }
-                                                        else if (action.includes("Redacted")) color = "warning";
-                                                        else if (action.includes("Verified") || action.includes("Citation")) {
-                                                            color = "success";
-                                                            icon = <VerifiedUserIcon fontSize="small" />;
-                                                        }
+                                        {msg.guardrail_actions && msg.guardrail_actions.length > 0 && (
+                                            <div className="mt-3 pt-2 border-top border-white border-opacity-10 d-flex flex-wrap gap-2">
+                                                {msg.guardrail_actions.map((action, aidx) => (
+                                                    <Badge key={aidx} className="text-secondary border border-white border-opacity-5 fw-bold rounded-pill" style={{ fontSize: '10px', letterSpacing: '0.02em', background: 'var(--pill-bg)' }}>
+                                                        {action}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
 
-                                                        return (
-                                                            <Chip
-                                                                key={aidx}
-                                                                label={action}
-                                                                size="small"
-                                                                color={color}
-                                                                icon={icon}
-                                                                variant="outlined"
-                                                            />
-                                                        );
-                                                    })}
-                                                </Box>
-                                            )}
+                                    {msg.role === 'assistant' && (msg.sources?.length || msg.citations?.length) ? (
+                                        <div className="mt-2 ms-2 small text-primary fw-bold d-flex align-items-center gap-1.5 opacity-80" style={{ fontSize: '0.7rem' }}>
+                                            <Shield size={12} strokeWidth={2.5} />
+                                            COGNITIVE GROUNDING: {msg.sources?.length || msg.citations?.length} SOURCES
+                                        </div>
+                                    ) : null}
+                                </div>
+                            ))}
 
-                                            {/* Sources Section */}
-                                            {(msg.sources && msg.sources.length > 0) ? (
-                                                <Box sx={{ mt: 2, pt: 1, borderTop: 1, borderColor: 'divider' }}>
-                                                    <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                                        ⚖️ Sources ({msg.sources.length})
-                                                    </Typography>
-                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                                                        {msg.sources.map((source, sidx) => (
-                                                            <SourceCard
-                                                                key={sidx}
-                                                                source={source}
-                                                                onCopy={(text) => copyCitation(text)}
-                                                            />
-                                                        ))}
-                                                    </Box>
-                                                </Box>
-                                            ) : (msg.citations && msg.citations.length > 0) && (
-                                                <Box sx={{ mt: 2, pt: 1, borderTop: 1, borderColor: 'divider' }}>
-                                                    <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                                        ⚖️ Legal Sources ({msg.citations.length})
-                                                    </Typography>
-                                                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                                                        {msg.citations.map((citation, cidx) => (
-                                                            <CitationCard
-                                                                key={cidx}
-                                                                citation={citation}
-                                                                onCopy={(text) => copyCitation(text)}
-                                                            />
-                                                        ))}
-                                                    </Box>
-                                                </Box>
-                                            )}
-                                        </Paper>
-                                    </Box>
-                                )}
-                            </Box>
-                        ))}
+                            {isLoading && (
+                                <div className="d-flex align-items-center gap-3 ms-1 py-1">
+                                    <Spinner animation="grow" size="sm" variant="primary" className="opacity-70" />
+                                    <span className="small text-secondary fw-bold uppercase tracking-widest" style={{ fontSize: '10px' }}>Analyzing...</span>
+                                </div>
+                            )}
+                            <div ref={messagesEndRef} />
+                        </div>
 
-                        {isLoading && (
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <CircularProgress size={16} />
-                                <Typography variant="body2" color="text.secondary">
-                                    Thinking...
-                                </Typography>
-                            </Box>
-                        )}
-
-                        <div ref={messagesEndRef} />
-                    </Box>
-
-                    {/* Input */}
-                    <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                            <TextField
-                                fullWidth
-                                size="small"
-                                placeholder="Ask about laws, sections, cases..."
-                                value={input}
-                                onChange={(e) => setInput(e.target.value)}
-                                onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
-                                disabled={isLoading}
-                            />
-                            <IconButton
-                                color="primary"
-                                onClick={handleSend}
-                                disabled={!input.trim() || isLoading}
-                            >
-                                <SendIcon />
-                            </IconButton>
-                        </Box>
-                    </Box>
-                </Paper>
-            )}
+                        {/* Input Area */}
+                        <div className="p-4 pt-2 border-top shadow-inner" style={{ background: theme === 'light' ? 'rgba(248, 250, 252, 0.8)' : 'rgba(15, 23, 42, 0.4)', borderColor: 'var(--border-color)' }}>
+                            <div className="glass rounded-pill p-1.5 d-flex gap-2 border shadow-lg focus-within-border-primary transition-all" style={{ borderColor: 'var(--border-color)', background: theme === 'light' ? '#fff' : 'rgba(255,255,255,0.05)' }}>
+                                <Form.Control
+                                    type="text"
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                                    placeholder="Enter case query..."
+                                    className="bg-transparent border-0 shadow-none ps-4 font-inter"
+                                    style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}
+                                    disabled={isLoading}
+                                />
+                                <Button
+                                    variant="primary"
+                                    className="rounded-circle p-0 d-flex align-items-center justify-content-center shadow-lg shadow-primary/20 transition-transform active-scale-90"
+                                    style={{ width: '40px', height: '40px', flexShrink: 0 }}
+                                    onClick={handleSend}
+                                    disabled={!input.trim() || isLoading}
+                                >
+                                    <Send size={18} strokeWidth={2.5} className="text-white" />
+                                </Button>
+                            </div>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </>
     );
 };
