@@ -1,7 +1,7 @@
 """
 Chat API Routes
 """
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, BackgroundTasks
 from fastapi.responses import StreamingResponse
 from app.services.chat.models import ChatRequest, ChatResponse
 from app.services.chat.chat_service import chat_service
@@ -10,7 +10,7 @@ router = APIRouter()
 
 
 @router.post("/chat", response_model=ChatResponse)
-async def send_message(request: ChatRequest):
+async def send_message(request: ChatRequest, background_tasks: BackgroundTasks):
     """
     Send a chat message and get a response with citations
     
@@ -20,7 +20,7 @@ async def send_message(request: ChatRequest):
     - Citation extraction
     """
     try:
-        response = await chat_service.chat(request)
+        response = await chat_service.chat(request, background_tasks)
         return response
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Chat error: {str(e)}")

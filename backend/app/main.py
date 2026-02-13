@@ -45,11 +45,12 @@ async def health_check():
     return {"status": "ok", "db": settings.MONGO_DB}
 
 # Include Routers
-from app.api.routes import ingestion, judgments, search, chat
+from app.api.routes import ingestion, judgments, search, chat, evaluation
 app.include_router(ingestion.router, prefix="/api/ingest", tags=["Ingestion"])
 app.include_router(judgments.router, prefix="/api/judgments", tags=["Judgments"])
 app.include_router(search.router, prefix="/api", tags=["Search"])
 app.include_router(chat.router, prefix="/api", tags=["Chat"])
+app.include_router(evaluation.router, prefix="/api", tags=["Evaluation"])
 from app.api.routes import viability
 app.include_router(viability.router, prefix="/api/viability", tags=["Viability"])
 app.include_router(

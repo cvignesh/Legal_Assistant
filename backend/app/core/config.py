@@ -95,6 +95,10 @@ class Settings(BaseSettings):
     # Guardrails Service
     GUARDRAILS_API_URL: str = "http://localhost:8001"
 
+    # DeepEval Metrics Service
+    DEEPEVAL_API_URL: str = "http://localhost:3001"
+    ENABLE_EVALUATION: bool = True
+
     class Config:
         env_file = ".env"
         case_sensitive = True

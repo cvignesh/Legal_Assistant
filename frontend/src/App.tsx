@@ -6,6 +6,7 @@ import ViabilityPredictor from './components/ViabilityPredictor';
 import ArgumentMiner from "./components/ArgumentMiner";
 import ChatAssistantPage from './components/ChatAssistantPage';
 import PetitionDrafter from './components/PetitionDrafter';
+import EvaluationDashboard from './components/EvaluationDashboard';
 
 const theme = createTheme({
     palette: {
@@ -61,6 +62,7 @@ function App() {
                         <Tab label="Viability Predictor" />
                         <Tab label="Argument Miner" />
                         <Tab label="Petition Drafter" />
+                        <Tab label="📊 Evaluation" />
                     </Tabs>
                 </AppBar>
 
@@ -79,6 +81,9 @@ function App() {
                     </TabPanel>
                     <TabPanel value={value} index={4}>
                         <PetitionDrafter />
+                    </TabPanel>
+                    <TabPanel value={value} index={5}>
+                        <EvaluationDashboard />
                     </TabPanel>
                 </Container >
                 {/* Global Floating ChatBot */}

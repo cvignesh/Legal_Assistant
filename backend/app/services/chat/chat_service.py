@@ -14,6 +14,8 @@ from app.services.chat.retriever import ChatbotRetriever
 from app.services.chat.models import ChatRequest, ChatResponse, Citation, GroupedSource
 import logging
 import httpx
+from app.services.evaluation.deepeval_client import DeepEvalClient
+from app.services.evaluation.storage import store_evaluation_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +54,10 @@ class ChatService:
         # Guardrails Config
         self.guardrails_url = os.getenv("GUARDRAILS_API_URL", "http://localhost:8001")
         self.enable_guardrails = True # Could be setting
+        
+        # DeepEval Config
+        self.deepeval_client = DeepEvalClient(api_url=settings.DEEPEVAL_API_URL)
+        self.enable_evaluation = settings.ENABLE_EVALUATION
     
     def get_or_create_session(self, session_id: str) -> ConversationBufferMemory:
         """Get existing session or create new one"""
@@ -180,7 +186,7 @@ class ChatService:
             # Fail open (allow text) or closed (block) based on policy. Here: fail open but log.
             return {"passed": True, "validated_text": text, "errors": [], "failed_open": True}
 
-    async def chat(self, request: ChatRequest) -> ChatResponse:
+    async def chat(self, request: ChatRequest, background_tasks: object = None) -> ChatResponse:
         """
         Process a chat message with RAG and conversation memory
         
@@ -350,7 +356,8 @@ ANSWER:
 
             logger.info(f"Chat response generated in {processing_time:.2f}ms with {len(citations)} citations")
 
-            return ChatResponse(
+            # Prepare response
+            response = ChatResponse(
                 session_id=request.session_id,
                 answer=final_answer,
                 citations=citations,
@@ -358,6 +365,88 @@ ANSWER:
                 guardrail_actions=guardrail_actions,
                 processing_time_ms=round(processing_time, 2)
             )
+            
+            # Asynchronously evaluate and store metrics (non-blocking)
+            if self.enable_evaluation:
+                # Prepare data for background task
+                context_texts = [doc.page_content for doc in source_docs]
+                citation_dicts = [{
+                    "chunk_id": c.chunk_id,
+                    "source": c.source,
+                    "score": c.score
+                } for c in citations]
+                
+                # Check if background_tasks object was passed (it should be)
+                if background_tasks:
+                    background_tasks.add_task(
+                        self._run_evaluation,
+                        session_id=request.session_id,
+                        query=request.message,
+                        answer=final_answer,
+                        context_texts=context_texts,
+                        citations=citation_dicts,
+                        processing_time=processing_time,
+                        guardrail_actions=guardrail_actions
+                    )
+                else:
+                    # Fallback if no background_tasks provided (e.g. testing)
+                    import asyncio
+                    asyncio.create_task(
+                        self._run_evaluation(
+                            session_id=request.session_id,
+                            query=request.message,
+                            answer=final_answer,
+                            context_texts=context_texts,
+                            citations=citation_dicts,
+                            processing_time=processing_time,
+                            guardrail_actions=guardrail_actions
+                        )
+                    )
+            
+            return response
+            
+        except Exception as e:
+            logger.error(f"Chat error: {str(e)}")
+            raise
+
+    async def _run_evaluation(
+        self, 
+        session_id: str, 
+        query: str, 
+        answer: str, 
+        context_texts: List[str], 
+        citations: List[Dict], 
+        processing_time: float, 
+        guardrail_actions: List[str]
+    ):
+        """Run DeepEval evaluation in the background"""
+        try:
+            # Call DeepEval API to evaluate all metrics
+            evaluation_result = await self.deepeval_client.evaluate_transaction(
+                query=query,
+                output=answer,
+                context=context_texts,
+                metrics_list=None  # Use all available metrics
+            )
+            
+            # Store metrics in MongoDB
+            transaction_id = await store_evaluation_metrics(
+                session_id=session_id,
+                query=query,
+                output=answer,
+                context=context_texts,
+                citations=citations,
+                metrics=evaluation_result,
+                processing_time_ms=processing_time,
+                evaluation_time_ms=evaluation_result.get("evaluation_time_ms", 0),
+                guardrail_actions=guardrail_actions
+            )
+            
+            logger.info(f"Stored evaluation metrics with transaction_id: {transaction_id}")
+            
+        except Exception as eval_error:
+            # Log but don't fail the chat response
+            logger.error(f"Evaluation storage failed (background task): {eval_error}")
             
         except Exception as e:
             logger.error(f"Chat error: {str(e)}")
